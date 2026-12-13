@@ -1,5 +1,7 @@
 # Machine-Checked Nonbinary Quantum Stabilizer Records and Exact Verification for Open Parameters on `codetables.de`
 
+[![Lean 4 & Certificate Verification](https://github.com/Mehardeep-Singh-GG/codetables.de-/actions/workflows/lean-verify.yml/badge.svg)](https://github.com/Mehardeep-Singh-GG/codetables.de-/actions/workflows/lean-verify.yml)
+
 **Authors:** Mehardeep Singh (Shri Chaitanaya Educational Institutions, Chandigarh) and Gurarpit Singh (Vivekananda Institute of Professional Studies (VIPS-TC), GGSIPU, Delhi)  
 **Manuscript:** [`paper/main.pdf`](paper/main.pdf) (28 pages, compiled from [`paper/main.tex`](paper/main.tex))
 

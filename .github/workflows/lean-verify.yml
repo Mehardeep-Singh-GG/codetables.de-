@@ -1,0 +1,64 @@
+name: Lean 4 & Certificate Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify certificate SHA-256 digests
+        run: |
+          cd certificates
+          sha256sum -c SHA256SUMS.txt
+
+      - name: Verify Magma submission exporter self-test
+        run: |
+          python3 codetables_submission/export_magma.py --self-test
+
+      - name: Install Lean 4.16.0 via elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.16.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Build Lean 4.16.0 formalization (lake build QecCert --wfail)
+        run: |
+          cd lean/QecCert
+          LEAN_NUM_THREADS=1 lake build QecCert --wfail
+
+      - name: Assert Lean 4 kernel axioms on all 7 promoted records (no sorryAx, no native_decide, no custom axioms)
+        run: |
+          cd lean/QecCert
+          python3 - <<'PY'
+          import re, subprocess, sys
+          code = """import QecCert.Audit
+          #print axioms QecCert.Audit.stab_stab_q4_n56_k35_d7_gen_and_witness
+          #print axioms QecCert.Audit.stab_stab_q4_n57_k36_d7_gen_and_witness
+          #print axioms QecCert.Audit.stab_stab_q4_n58_k37_d7_gen_and_witness
+          #print axioms QecCert.Audit.stab_stab_q4_n57_k32_d8_gen_and_witness
+          #print axioms QecCert.Audit.stab_stab_q5_n70_k49_d7_gen_and_witness
+          #print axioms QecCert.Audit.stab_stab_q5_n73_k52_d7_gen_and_witness
+          #print axioms QecCert.Audit.stab_stab_q5_n76_k55_d7_gen_and_witness
+          """
+          res = subprocess.run(["lake", "env", "lean", "--stdin"], input=code, text=True, capture_output=True)
+          print(res.stdout)
+          if res.returncode != 0:
+              print(res.stderr, file=sys.stderr)
+              sys.exit(res.returncode)
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for line in res.stdout.splitlines():
+              m = re.search(r"depends on axioms: \[(.*)\]", line)
+              if m:
+                  used = {x.strip() for x in m.group(1).split(",") if x.strip()}
+                  bad = used - allowed
+                  if bad:
+                      print(f"DISALLOWED AXIOMS: {bad}", file=sys.stderr)
+                      sys.exit(1)
+          print("ALL LEAN 4 KERNEL AXIOM CHECKS PASSED.")
+          PY
