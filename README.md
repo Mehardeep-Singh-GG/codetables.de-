@@ -1,6 +1,7 @@
 # Machine-Checked Nonbinary Quantum Stabilizer Records and Exact Verification for Open Parameters on `codetables.de`
 
 [![Lean 4 & Certificate Verification](https://github.com/Mehardeep-Singh-GG/codetables.de-/actions/workflows/lean-verify.yml/badge.svg)](https://github.com/Mehardeep-Singh-GG/codetables.de-/actions/workflows/lean-verify.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25161349.svg)](https://doi.org/10.5281/zenodo.25161349)
 
 **Authors:** Mehardeep Singh (Shri Chaitanaya Educational Institutions, Chandigarh) and Gurarpit Singh (Vivekananda Institute of Professional Studies (VIPS-TC), GGSIPU, Delhi)  
 **Manuscript:** [`paper/main.pdf`](paper/main.pdf) (28 pages, compiled from [`paper/main.tex`](paper/main.tex))
@@ -66,6 +67,7 @@ magma codetables_submission/verify_stabilizer_codes.magma
   author       = {Mehardeep Singh and Gurarpit Singh},
   title        = {Machine-Checked Nonbinary Quantum Stabilizer Records and Exact Verification for Open Parameters on \texttt{codetables.de}},
   year         = {2026},
+  doi          = {10.5281/zenodo.25161349},
   howpublished = {\url{https://github.com/Mehardeep-Singh-GG/codetables.de-}}
 }
 ```
