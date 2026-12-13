@@ -1,0 +1,90 @@
+{
+  "promoted_count": 7,
+  "stabilizer_count": 7,
+  "cws_count": 0,
+  "primary_upper_bound_count": 0,
+  "reconciliation_count": 0,
+  "written_files": [
+    "/Users/mac/.gemini/antigravity/scratch/quantum-codes-record/docs/codetables_submission/verify_stabilizer_codes.magma",
+    "/Users/mac/.gemini/antigravity/scratch/quantum-codes-record/docs/codetables_submission/eczoo_update_note.md"
+  ],
+  "records": [
+    {
+      "file": "stab_q4_n56_k35_d7.json",
+      "sha256": "5e69edc1f2e42592bd624893e447c7f8db0665dc6757e5eb5f525b2271b9f209",
+      "kind": "stabilizer",
+      "q": 4,
+      "n": 56,
+      "k": 35,
+      "d": 7,
+      "is_pure": true,
+      "mirror_checks": "rank, trace-symplectic orthogonality, witness"
+    },
+    {
+      "file": "stab_q4_n57_k32_d8.json",
+      "sha256": "f27331c332cd0f1823a74ccd3940ddb1a6cb9a994ab526ae44f1f9a7f8d1609e",
+      "kind": "stabilizer",
+      "q": 4,
+      "n": 57,
+      "k": 32,
+      "d": 8,
+      "is_pure": true,
+      "mirror_checks": "rank, trace-symplectic orthogonality, witness"
+    },
+    {
+      "file": "stab_q4_n57_k36_d7.json",
+      "sha256": "80275531672793102e843383558dd9ef040a03138d9f938d393248a6c3ce7dea",
+      "kind": "stabilizer",
+      "q": 4,
+      "n": 57,
+      "k": 36,
+      "d": 7,
+      "is_pure": true,
+      "mirror_checks": "rank, trace-symplectic orthogonality, witness"
+    },
+    {
+      "file": "stab_q4_n58_k37_d7.json",
+      "sha256": "f687779dec704bf83fb6c413246178865481483cee713ba6b8cc50cddea22af6",
+      "kind": "stabilizer",
+      "q": 4,
+      "n": 58,
+      "k": 37,
+      "d": 7,
+      "is_pure": true,
+      "mirror_checks": "rank, trace-symplectic orthogonality, witness"
+    },
+    {
+      "file": "stab_q5_n70_k49_d7.json",
+      "sha256": "93d1f18dbcb07bfd74d69e1b1f73204d3664522743cafa02afd81381c462fef9",
+      "kind": "stabilizer",
+      "q": 5,
+      "n": 70,
+      "k": 49,
+      "d": 7,
+      "is_pure": true,
+      "mirror_checks": "rank, trace-symplectic orthogonality, witness"
+    },
+    {
+      "file": "stab_q5_n73_k52_d7.json",
+      "sha256": "a72ba9b57c04dc999d509039f55a651dff894226c1d96be1b648f04fd5235a96",
+      "kind": "stabilizer",
+      "q": 5,
+      "n": 73,
+      "k": 52,
+      "d": 7,
+      "is_pure": true,
+      "mirror_checks": "rank, trace-symplectic orthogonality, witness"
+    },
+    {
+      "file": "stab_q5_n76_k55_d7.json",
+      "sha256": "dfb55ccee6f2cfd2317bca6bab4ac2e50410237586bb51bb4561ad13dfaaadaa",
+      "kind": "stabilizer",
+      "q": 5,
+      "n": 76,
+      "k": 55,
+      "d": 7,
+      "is_pure": true,
+      "mirror_checks": "rank, trace-symplectic orthogonality, witness"
+    }
+  ]
+}

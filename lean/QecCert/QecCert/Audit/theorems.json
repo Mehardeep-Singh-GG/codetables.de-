@@ -1,0 +1,30 @@
+{
+ "HuberGrasslQ5": [
+  "qlp_q5_n27_k1_d14_infeasible_all",
+  "qlp_q5_n28_k0_d15_infeasible_all",
+  "qlp_q5_n31_k1_d16_infeasible_all",
+  "qlp_q5_n32_k0_d17_infeasible_all",
+  "qlp_q5_n35_k1_d18_infeasible_all",
+  "qlp_q5_n36_k0_d19_infeasible_all"
+ ],
+ "Stabilizer": [
+  "stab_stab_q4_n56_k35_d7_gen_and_witness",
+  "stab_stab_q4_n57_k32_d8_gen_and_witness",
+  "stab_stab_q4_n57_k36_d7_gen_and_witness",
+  "stab_stab_q4_n58_k37_d7_gen_and_witness",
+  "stab_stab_q5_n70_k49_d7_gen_and_witness",
+  "stab_stab_q5_n73_k52_d7_gen_and_witness",
+  "stab_stab_q5_n76_k55_d7_gen_and_witness"
+ ],
+ "Benchmarks": [
+  "cws_sanity_cws_n10_K24_d3_knill_laflamme",
+  "cws_sanity_cws_n5_K6_d2_knill_laflamme",
+  "cws_sanity_cws_n9_K12_d3_knill_laflamme",
+  "stab_sanity_stab_q2_n11_k1_d5_gen_and_witness",
+  "stab_sanity_stab_q2_n5_k1_d3_gen_and_witness",
+  "stab_sanity_stab_q2_n5_k1_d3_exact_pure",
+  "stab_sanity_stab_q2_n9_k1_d3_shor_degen_gen_and_witness",
+  "stab_sanity_stab_q3_n4_k0_d3_gen_and_witness",
+  "stab_sanity_stab_q4_n54_k36_d6_gen_and_witness"
+ ]
+}

@@ -1,0 +1,21 @@
+# Lean build artifacts
+lean/QecCert/.lake/
+
+# Python caches
+__pycache__/
+*.py[cod]
+
+# LaTeX build intermediates
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.toc
+
+# Compiled binaries
+certificates/verify_distance
+*.o
+
+# macOS metadata
+.DS_Store

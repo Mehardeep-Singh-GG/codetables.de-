@@ -1,0 +1,44 @@
+{
+ "certificate_type": "farkas",
+ "problem": {
+  "id": "sanity_farkas_q2_n7_k1_d4",
+  "q": 2,
+  "n": 7,
+  "k": 1,
+  "d": 4,
+  "code_type": "general",
+  "system": "macwilliams_shadow"
+ },
+ "dual_u": [
+  {
+   "row_id": "norm",
+   "row_type": "eq",
+   "num": "-1",
+   "den": "64"
+  },
+  {
+   "row_id": "mw_1",
+   "row_type": "eq",
+   "num": "-7",
+   "den": "13"
+  },
+  {
+   "row_id": "mw_2",
+   "row_type": "eq",
+   "num": "-3",
+   "den": "13"
+  },
+  {
+   "row_id": "mw_3",
+   "row_type": "eq",
+   "num": "-1",
+   "den": "13"
+  },
+  {
+   "row_id": "shadow_0",
+   "row_type": "ge",
+   "num": "8",
+   "den": "13"
+  }
+ ]
+}

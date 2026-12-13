@@ -1,0 +1,1170 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=0.95in,heightrounded]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,longtable,array}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\allowdisplaybreaks
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+\numberwithin{table}{section}
+\numberwithin{figure}{section}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\wts}{\operatorname{wt}_{\mathrm{s}}}
+\newcommand{\Sp}{\operatorname{Sp}}
+\newcommand{\rk}{\operatorname{rk}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\Cl}{\operatorname{Cl}}
+\newcommand{\Cay}{\operatorname{Cay}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\spanop}{\operatorname{span}}
+
+\title[Machine-Checked Nonbinary Quantum Stabilizer Records]{Machine-Checked Nonbinary Quantum Stabilizer Records and Exact Verification for Open Parameters on \texttt{codetables.de}}
+
+\author{Mehardeep Singh}
+\address{Shri Chaitanaya Educational Institutions, Chandigarh, India}
+
+\author{Gurarpit Singh}
+\address{Vivekananda Institute of Professional Studies (VIPS--TC), Guru Gobind Singh Indraprastha University, Delhi, India}
+
+\date{13 December 2026}
+
+\begin{document}
+
+\begin{abstract}
+We present seven new pure nonbinary quantum stabilizer codes improving long-standing lower bounds in Grassl's \texttt{codetables.de} database across alphabets $q \in \{4, 5\}$:
+\[
+[[56, 35, 7]]_4,\quad
+[[57, 36, 7]]_4,\quad
+[[58, 37, 7]]_4,\quad
+[[57, 32, 8]]_4,\quad
+[[70, 49, 7]]_5,\quad
+[[73, 52, 7]]_5,\quad
+[[76, 55, 7]]_5,
+\]
+lifting the constructive lower bounds from $d_L = 6$ to $7$ on the first three quaternary entries, from $d_L = 7$ to $8$ on $[[57, 32]]_4$, and from $d_L = 6$ to $7$ on the three quinary entries. Across $225$ primary open targets ($224$ nonbinary tuples across $q \in \{3, 4, 5, 7, 8\}$ together with $[[48, 13, 9]]_2$, alongside three auxiliary binary searches in Section~\ref{sec:results}) tested by symplectic transvection and Basis-Rotation Weighted-Tabu isotropic expurgation, record discovery exhibits a sharp transition governed by the phase ratio $R := q \mu_{\mathrm{proj}}(q, n, k, d) - (2k + 2)$: seven of nine targets with $R \le 65$ succeed, whereas zero of $216$ primary targets with $R > 65$ (and zero of the three auxiliary binary targets) succeed within allocated search budgets. A cascade scan over $53{,}752$ cells across $q \in \{2, 3, 4, 5, 7\}$ and a priority screen against $192$ recent 2024--2026 arXiv preprints confirm that these seven codes improve solely their own table cells and are not subsumed by prior literature.
+
+All constructive and algebraic claims follow a strict two-layer verification discipline. First, a standalone Lean~4.16.0 formalization (\texttt{QecCert}: $21$ files, $10{,}802$ lines, $608$ theorem and lemma declarations including $22$ top-level audit certificates, compiled with standard axioms only) kernel-verifies generator trace-symplectic isotropy, exact $\F_p$-rank, and explicit weight-$d$ logical-operator witnesses for all seven promoted codes, together with universal soundness theorems for rational Farkas, $LDL^{\mathrm{T}}$ semidefinite, and split-MILP dual certificates. Second, an independent exact-integer C++20 disjoint-support meet-in-the-middle (MITM) enumerator establishes purity ($d_\perp = d$) for all seven codes, auditing up to $2.02 \times 10^{10}$ vectors on $[[57, 32, 8]]_4$. On the converse side, we prove length-$24$ to length-$23$ shortening coupling, high-weight reference variable collapse in two-block split enumerators, pure-$\Q$ Terwilliger congruence invariance, and degenerate codeword-stabilized (CWS) hyperplane reduction; we certify exact rational refutations on seven control benchmarks and six reconciled Huber--Grassl $q = 5$ QMDS shadow bounds in Lean~4, while transparently documenting that open targets $[[16, 5, 5]]_2$, $[[17, 3, 6]]_2$, $[[23, 1, 9]]_2$, $[[24, 0, 10]]_2$, $[[10, 2, 5]]_4$, $[[11, 2, 5]]_3$, and $[[14, 0, 7]]_3$ remain primal-feasible or solver-unresolved in the present hierarchy.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Literature Context}
+\label{sec:intro}
+
+A $q$-ary quantum error-correcting code of length $n$ and dimension $K \ge 1$, denoted $((n, K, d))_q$, is a $K$-dimensional subspace $\mathcal{Q} \subseteq (\C^q)^{\otimes n}$ on which every error acting nontrivially on at most $d - 1$ tensor factors is detectable in the sense of Knill and Laflamme~\cite{KnillLaflamme1997}; for $K = 1$ we follow the convention of~\cite{Rains1999Nonbinary,HuberGrassl2020}. When $q = p^m$ is a prime power and $\mathcal{Q}$ is the joint eigenspace of an abelian subgroup of the $n$-qudit Weyl--Heisenberg group, $\mathcal{Q}$ has dimension $K = q^k$ (or more generally $p^r$) and is termed an \emph{additive} or \emph{stabilizer} code, denoted $[[n, k, d]]_q$~\cite{Gottesman1997,CRSS1998,AshikhminKnill2001,Ketkar2006}. Through the foundational correspondence of Calderbank, Rains, Shor, and Sloane~\cite{CRSS1998} for $q = 2$ and its extensions to arbitrary finite fields~\cite{Rains1999Nonbinary,AshikhminKnill2001,Ketkar2006}, an $[[n, k, d]]_q$ stabilizer code corresponds to an $\F_p$-linear subspace $C \subseteq \F_q^{2n}$ of $\F_p$-dimension $m(n - k)$ that is isotropic under the trace-symplectic form, with minimum distance
+\begin{equation}
+\label{eq:grassl-distance}
+d(C) =
+\begin{cases}
+\min\bigl\{\wts(w) : w \in C^{\perp_{\mathrm{ts}}} \setminus C\bigr\}, & \text{if } k \ge 1,\\
+\min\bigl\{\wts(w) : w \in C^{\perp_{\mathrm{ts}}} \setminus \{0\}\bigr\}, & \text{if } k = 0,
+\end{cases}
+\end{equation}
+where $\wts(x, z) = |\{i \in \{1, \dots, n\} : (x_i, z_i) \neq (0, 0)\}|$. The code is \emph{pure} if $d(C)$ coincides with $d^\perp(C) := \min\{\wts(w) : w \in C^{\perp_{\mathrm{ts}}} \setminus \{0\}\}$, and \emph{degenerate} (or \emph{impure}) when $k \ge 1$ and $C \setminus \{0\}$ contains elements of symplectic weight strictly below $d(C)$.
+
+\subsection{Reference Tables and Recent Developments}
+
+For nearly two decades, the canonical benchmark tracking constructive lower bounds $d_L(n, k)$ and theoretical upper bounds $d_U(n, k)$ on the minimum distance of stabilizer codes $[[n, k, d]]_q$ has been Grassl's online database \texttt{codetables.de}~\cite{GrasslCodetables}, complemented for non-additive $((n, K, d))_2$ and quantum maximum-distance-separable (QMDS) parameters by the semidefinite-programming tables of Angl\`{e}s Munn\'{e} and Huber~\cite{HuberTables}, the quantum MDS bounds of Huber and Grassl~\cite{HuberGrassl2020}, and the taxonomy of the Error Correction Zoo~\cite{ECZoo}. Across local dimensions $q \in \{2, 3, 4, 5, 7, 8\}$ (corresponding to classical Hermitian/additive ambient alphabets $\F_{q^2}$ of orders $4, 9, 16, 25, 49, 64$), Grassl's tables track $33{,}152$ parameter pairs $(n, k)$ for $q = 2$ ($1 \le n \le 256$, $0 \le k \le n$) and $5{,}150$ pairs for each $q \in \{3, 4, 5, 7, 8\}$ ($1 \le n \le 100$, $0 \le k \le n$), of which the vast majority satisfy $d_L(n, k) < d_U(n, k)$. Table~\ref{tab:baseline-inventory} summarizes the state of the six tables as retrieved on 11~December~2026. Several of the listed cells have since been settled in the literature but are not yet reflected in the online tables: notably, the nonexistence of $[[14, 3, 5]]_2$, $[[11, 3, 5]]_3$, and $[[11, 5, 4]]_3$ was proved in~\cite{Lai2026}.
+
+\begin{table}[tbp]
+\centering
+\caption{Stabilizer code tables of \texttt{codetables.de}~\cite{GrasslCodetables} for $q \in \{2, 3, 4, 5, 7, 8\}$ (retrieved 11~December~2026). The last column lists the first three open cells in lexicographic order of $(n, k)$.}
+\label{tab:baseline-inventory}
+\small
+\begin{tabular}{@{}rrrrrrl@{}}
+\toprule
+$q$ & $\F_{q^2}$ & $n_{\max}$ & Total $(n,k)$ & Open ($d_L < d_U$) & Max gap & First open cells $[[n,k]]_q\;[d_L, d_U]$ \\
+\midrule
+$2$ & $\F_4$    & $256$ & $33{,}152$ & $29{,}459$ & $55$ & $[[14,3]]_2\;[4,5]$, $[[16,5]]_2\;[4,5]$, $[[17,3]]_2\;[5,6]$ \\
+$3$ & $\F_9$    & $100$ & $5{,}150$  & $4{,}063$  & $16$ & $[[11,2]]_3\;[4,5]$, $[[11,3]]_3\;[4,5]$, $[[11,5]]_3\;[3,4]$ \\
+$4$ & $\F_{16}$ & $100$ & $5{,}150$  & $4{,}261$  & $17$ & $[[10,2]]_4\;[4,5]$, $[[11,2]]_4\;[4,5]$, $[[11,3]]_4\;[4,5]$ \\
+$5$ & $\F_{25}$ & $100$ & $5{,}150$  & $4{,}254$  & $17$ & $[[11,1]]_5\;[5,6]$, $[[12,0]]_5\;[6,7]$, $[[13,3]]_5\;[5,6]$ \\
+$7$ & $\F_{49}$ & $100$ & $5{,}150$  & $4{,}138$  & $15$ & $[[13,3]]_7\;[5,6]$, $[[14,2]]_7\;[6,7]$, $[[15,1]]_7\;[7,8]$ \\
+$8$ & $\F_{64}$ & $100$ & $5{,}150$  & $3{,}987$  & $16$ & $[[13,3]]_8\;[5,6]$, $[[14,2]]_8\;[6,7]$, $[[15,1]]_8\;[7,8]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Over the past three years, major advances have reshaped both the constructive and converse frontiers of quantum coding theory:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{Constructive stabilizer methods and exact distance certification.} Structured algebraic constructions based on nearly self-orthogonal quasi-twisted codes~\cite{Ezerman2024}, constacyclic equivalence~\cite{Dastbasteh2024}, one-generator scalar and matrix quasi-twisted codes~\cite{BagDinhPanario2024}, matrix-product ($\tau$-OD) codes~\cite{CaoZhou2026}, prescribed-automorphism searches~\cite{Dzoba2026}, group-algebra codes~\cite{Grassl2024DirectProduct}, cyclic/negacyclic constructions~\cite{ChenWu2024}, subfield-metric asymmetric codes~\cite{Galindo2026}, and ancestor lifting of quasi-cyclic additive codes over $\F_4$~\cite{Lu2026} have yielded substantial families of record codes. On the verification side, Hernando, Quintana-Ort\'{\i}, and Grassl~\cite{HernandoQuintanaGrassl2024} developed specialized Brouwer--Zimmermann minimum-distance algorithms tailored to quantum stabilizer codes. Very recently, Girard~\cite{Girard2026} demonstrated that sampling random binary Clifford encoders, expurgating low-weight centralizer elements by promoting commuting logical operators, and certifying minimum distance via exact syndrome meet-in-the-middle (MITM) enumeration improves $1{,}873$ binary entries in \texttt{codetables.de} across $53 \le n \le 254$ and $5 \le d \le 13$. All codes reported in~\cite{Girard2026} are binary with $n \ge 53$; no nonbinary alphabet $q \in \{3, 4, 5, 7, 8\}$ and no binary length $n \le 52$ is treated there.
+
+\item \emph{Linear, Fourier-analytic, and semidefinite upper bounds.} Classical quantum MacWilliams and shadow-enumerator linear programming (LP) bounds~\cite{ShorLaflamme1997,Rains1998Codes,Rains1998Shadow,Rains1999Nonbinary,Rains1999Monotonicity}, together with finite-geometry and QMDS shadow obstructions~\cite{HuberGrassl2020,Ball2024Even,Ball2026Prime} and asymptotic spectral strengthenings~\cite{ZhangChen2026}, establish baseline converse bounds. In 2024--2026, two complementary finite-length techniques broke long-standing barriers. First, Angl\`{e}s Munn\'{e}, Nemec, and Huber~\cite{MunneNemecHuber2024} and Angl\`{e}s Munn\'{e} and Huber~\cite{MunneHuber2026} applied symmetry reduction in the binary Pauli Terwilliger algebra (adapting Gijswijt, Schrijver, and Tanaka~\cite{GijswijtSchrijverTanaka2006}) to obtain semidefinite programming (SDP) bounds of polynomial size with exact rational dual certificates for $q = 2$ and $6 \le n \le 19$; among other improvements, they establish $K \le 59$ for $(n, d) = (17, 5)$, excluding $[[17, 6, 5]]_2$. Their tables~\cite{HuberTables} cover $q = 2$ and $n \le 19$, and leave $4 \le K \le 8$ for $(n, d) = (17, 6)$ and $32 \le K \le 42$ for $(n, d) = (16, 5)$, so neither $[[17, 3, 6]]_2$ ($K = 8$) nor $[[16, 5, 5]]_2$ ($K = 32$) is excluded by the general non-additive relaxation. Second, Lai~\cite{Lai2026} introduced twisted Fourier analysis of two-block split quantum weight enumerators ($H \times R_X$ and $R_X \times R_Y$) and binary shadow-coset counting to exclude $[[14, 3, 5]]_2$, $[[17, 6, 5]]_2$, $[[11, 3, 5]]_3$, and $[[11, 5, 4]]_3$. Owing to computational cost at moderate reference weights, Lai~\cite{Lai2026} left the $R_X \times R_Y$ system unresolved on the surviving candidate weight enumerators of $[[17, 3, 6]]_2$, $[[16, 5, 5]]_2$, and $[[23, 1, 9]]_2$ (coupled to $[[24, 0, 10]]_2$), and reported no exclusions for $q \ge 4$.
+\end{enumerate}
+
+\subsection{Epistemic Discipline and Summary of Contributions}
+
+To enforce complete transparency between proven theorems, exhaustive integer enumerations, and numerical solver behavior, every result in this work is classified into one of three explicit epistemic tiers:
+
+\begin{description}[leftmargin=1.5em,itemsep=3pt]
+\item[Tier~1 (Certified Records)] Seven new pure $\F_q$-linear nonbinary stabilizer codes ($[[56, 35, 7]]_4$, $[[57, 36, 7]]_4$, $[[58, 37, 7]]_4$, $[[57, 32, 8]]_4$, $[[70, 49, 7]]_5$, $[[73, 52, 7]]_5$, $[[76, 55, 7]]_5$). For each code, generator trace-symplectic isotropy, exact $\F_p$-rank, and an explicit weight-$d$ logical witness $w \in C^{\perp_{\mathrm{ts}}} \setminus C$ are kernel-verified in Lean~4.16.0, while the exhaustive lower bound $d^\perp(C) \ge d$ (hence purity $d(C) = d^\perp(C) = d$) is proved independently by an exact-integer C++20 disjoint-support MITM enumerator containing zero heuristic pruning.
+\item[Tier~2 (Algebraic \& Soundness Theorems)] Nonbinary symplectic transvection and isotropic hitting-set expurgation (Theorem~\ref{thm:expurgation}), exact isotropic subspace counting (Proposition~\ref{prop:first-moment}), canonical disjoint-support MITM uniqueness (Lemma~\ref{lem:mitm}), propagation rules (Proposition~\ref{prop:propagation}), binary weight-parity homomorphism and length-$24$ to length-$23$ shortening coupling (Lemma~\ref{lem:parity-hom} and Theorem~\ref{thm:shortening-24-23}), variable collapse at high reference weight (Proposition~\ref{prop:high-weight-collapse}), pure-$\Q$ Terwilliger congruence invariance (Theorem~\ref{thm:pure-q-congruence}), rational Farkas and $LDL^{\mathrm{T}}$ soundness (Proposition~\ref{prop:rational-soundness}), and degenerate CWS affine-hyperplane reduction (Theorem~\ref{thm:cws-kl}).
+\item[Tier~3 (Bounds \& Reconciliation)] Exact rational refutation benchmarks across seven impossible parameter tuples ($[[7, 1, 4]]_2$, $((7, 1, 4))_2$, $[[17, 6, 5]]_2$, $[[14, 3, 5]]_2$, $[[11, 3, 5]]_3$, $[[11, 5, 4]]_3$, and $[[5, 2, 3]]_3$), negative empirical outcomes on open converse targets (remaining primal-feasible or hitting solver iteration or time caps) and on $218$ constructive misses (quantifying the $R \le 65$ phase boundary), non-additive CWS calibrations and search plateaus, and segregated baseline reconciliations (six Huber--Grassl $q = 5$ QMDS shadow bounds verified in Lean~4 and four binary $k \ge 2$ monotonicity anomalies from the 11~December~2026 snapshot).
+\end{description}
+
+\section{Certified Nonbinary Stabilizer Records and Search Frontier}
+\label{sec:results}
+
+Our constructive campaign systematically evaluated $225$ primary open stabilizer parameter tuples ($224$ nonbinary parameters across alphabets $q \in \{3, 4, 5, 7, 8\}$ together with $[[48, 13, 9]]_2$), alongside three auxiliary binary trials detailed below, using $\Sp(2n, \F_q)$ transvection sampling, structured quasi-twisted seeding, and Basis-Rotation Weighted-Tabu isotropic expurgation (Section~\ref{sec:symplectic}). Seven parameter tuples yielded record pure stabilizer codes that strictly surpass the constructive lower bounds $d_L(n, k)$ listed on \texttt{codetables.de}.
+
+\begin{theorem}[Seven certified nonbinary stabilizer records]
+\label{thm:seven-records}
+Over $\F_4$ and $\F_5$, there exist explicit $\F_q$-linear pure stabilizer codes with parameters
+\begin{align*}
+&[[56, 35, 7]]_4, & &[[57, 36, 7]]_4, & &[[58, 37, 7]]_4, & &[[57, 32, 8]]_4, \\
+&[[70, 49, 7]]_5, & &[[73, 52, 7]]_5, & &[[76, 55, 7]]_5. & &
+\end{align*}
+For each code:
+\begin{enumerate}[label=(\alph*),leftmargin=2.2em,itemsep=2pt]
+\item Its $\F_p$-generator matrix ($p \in \{2, 5\}$) has full rank $m(n - k)$, is trace-symplectically isotropic, and admits an explicit weight-$d$ vector $w \in C^{\perp_{\mathrm{ts}}} \setminus C$, each kernel-checked in Lean~4.16.0 (\texttt{QecCert});
+\item Every nonzero element of $C^{\perp_{\mathrm{ts}}}$ of symplectic weight at most $d - 1$ is absent by exhaustive disjoint-support exact-integer MITM enumeration, proving $d^\perp(C) = d(C) = d$ (strict purity).
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of the seven certified record stabilizer codes. Here $[d_L, d_U]$ denotes the prior \texttt{codetables.de} interval, $\mu_{\mathrm{proj}}$ is the projective low-weight density~\eqref{eq:mu-proj}, $R := q\mu_{\mathrm{proj}} - (2k + 2)$ is the phase ratio, and the MITM columns list $(L, R)$ half-vector counts for the projective search MITM and the independent clean-room $\F_p$-MITM purity proof.}
+\label{tab:promoted-records}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+Code & $[d_L, d_U]$ & $r_{\F_q}/r_{\F_p}$ & $\mu_{\mathrm{proj}}$ & $R$ & Search MITM $(L_{\mathrm{proj}}, R_{\mathrm{proj}})$ & Clean-room MITM $(L, R)$ & Purity \\
+\midrule
+$[[56,35,7]]_4$ & $[6,10]$ & $21/42$ & $28.25$ & $+41.01$ & $(31{,}300{,}780,\; 26{,}457{,}865)$ & $(93{,}902{,}340,\; 93{,}902{,}340)$ & $d_\perp=7$ \\
+$[[57,36,7]]_4$ & $[6,10]$ & $21/42$ & $31.57$ & $+52.28$ & $(33{,}037{,}485,\; 28{,}012{,}095)$ & $(99{,}112{,}455,\; 99{,}112{,}455)$ & $d_\perp=7$ \\
+$[[58,37,7]]_4$ & $[6,10]$ & $21/42$ & $35.21$ & $+64.83$ & $(34{,}837{,}265,\; 29{,}626{,}025)$ & $(104{,}511{,}795,\; 104{,}511{,}795)$ & $d_\perp=7$ \\
+$[[57,32,8]]_4$ & $[7,12]$ & $25/50$ & $13.50$ & $-12.01$ & $(33{,}037{,}485,\; 5{,}364{,}747{,}720)$ & $(99{,}112{,}455,\; 20{,}096{,}493{,}705)$ & $d_\perp=8$ \\
+$[[70,49,7]]_5$ & $[6,11]$ & $21/21$ & $13.19$ & $-34.06$ & $(189{,}529{,}620,\; 165{,}878{,}466)$ & $(189{,}529{,}620,\; 189{,}529{,}620)$ & $d_\perp=7$ \\
+$[[73,52,7]]_5$ & $[6,11]$ & $21/21$ & $17.12$ & $-20.41$ & $(215{,}328{,}246,\; 189{,}529{,}620)$ & $(215{,}328{,}246,\; 215{,}328{,}246)$ & $d_\perp=7$ \\
+$[[76,55,7]]_5$ & $[6,11]$ & $21/21$ & $21.98$ & $-2.09$  & $(243{,}367{,}656,\; 215{,}328{,}246)$ & $(243{,}367{,}656,\; 243{,}367{,}656)$ & $d_\perp=7$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:promoted-records} summarizes the seven promoted codes, their exact phase metrics, and the exact dual-enumeration workloads required to prove purity. Explicit reduced row-echelon generator matrices, sparse weight-$d$ logical witnesses, and Lean theorem identifiers are collected in Appendix~\ref{app:generators}. As shown in Figure~\ref{fig:frontier}(a), the three quaternary records with $d = 7$ lift prior $[6, 10]$ gaps across consecutive lengths $n \in \{56, 57, 58\}$ (with $n - k = 21$), $[[57, 32, 8]]_4$ lifts the prior $[7, 12]$ bound on $[[57, 32]]_4$, and the three quinary records lift prior $[6, 11]$ gaps across $n \in \{70, 73, 76\}$ (likewise at constant redundancy $n - k = 21$). Figure~\ref{fig:mitm} highlights the computational reduction achieved by Lemma~\ref{lem:mitm}: whereas naive projective normalizer enumeration scales as $(q^{n+k} - q^{n-k})/(q - 1) \in [10^{53.1}, 10^{91.0}]$, disjoint-support MITM lowers the search to at most $2.43 \times 10^8$ projective representatives per half at $d = 7$ and $2.01 \times 10^{10}$ $\F_2$-vectors on the right half for the asymmetric $d = 8$ split ($w_1 \le 3$, $w_2 \le 4$) of $[[57, 32, 8]]_4$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_codetables_frontier.pdf}
+\caption{(a)~Tightening of open \texttt{codetables.de} lower bounds for the seven promoted codes relative to current upper bounds. (b)~Sharp empirical phase transition in isotropic expurgation discovery rate across all $225$ tested open targets as a function of $R = q\mu_{\mathrm{proj}} - (2k + 2)$.}
+\label{fig:frontier}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_mitm_scaling.pdf}
+\caption{(a)~Comparison of naive projective normalizer cardinalities ($10^{53}$--$10^{91}$) against exact clean-room and projective MITM workloads ($10^{7.8}$--$10^{10.3}$). (b)~Balanced $(w \le 3, w \le 3)$ enumeration at $d = 7$ versus the asymmetric $(w \le 3, w \le 4)$ split at $d = 8$ on $[[57, 32, 8]]_4$.}
+\label{fig:mitm}
+\end{figure}
+
+\subsection{Empirical Phase Transition, Cascade Scan, and Literature Exclusivity}
+
+Two empirical findings delineate the reach and limits of isotropic expurgation:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{Phase boundary at $R \le 65$.} Partitioning all $225$ unique constructive parameter tuples tested during our campaign by $R := q\mu_{\mathrm{proj}}(q, n, k, d) - (2k + 2)$ reveals a stark boundary (Figure~\ref{fig:frontier}(b)):
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+\item $R \le 0$: $4$ hits out of $6$ targets ($[[70, 49, 7]]_5$ at $R = -34.06$, $[[73, 52, 7]]_5$ at $R = -20.41$, $[[57, 32, 8]]_4$ at $R = -12.01$, and $[[76, 55, 7]]_5$ at $R = -2.09$; misses on $[[74, 53, 7]]_5$ at $R = -14.86$ and $[[75, 54, 7]]_5$ at $R = -8.76$ under the allocated trial cap);
+\item $0 < R \le 65$: $3$ hits out of $3$ targets ($[[56, 35, 7]]_4$ at $+41.01$, $[[57, 36, 7]]_4$ at $+52.28$, and $[[58, 37, 7]]_4$ at $+64.83$);
+\item $R > 65$: $0$ hits out of $216$ primary targets, including deep focused retries on $[[56, 36, 7]]_4$ ($R = +378.03$, $60$ trials), $[[56, 33, 8]]_4$ ($R = +689.87$, $600\text{ s}$ timeout), $[[43, 22, 7]]_3$ ($R = +187.77$, $900$ total trials across $s \in \{2, 3\}$), $[[22, 7, 7]]_7$ ($R = +209.91$, $200$ total trials across $s \in \{2, 3\}$), and $[[48, 13, 9]]_2$ ($R = +126.03$, $450$ trials); three auxiliary binary runs at $R > 65$ ($[[37, 26, 4]]_2$ at $R = +156.83$, $[[23, 9, 5]]_2$ at $+73.68$, and $[[41, 16, 7]]_2$ at $+172.74$) likewise yielded zero hits.
+\end{itemize}
+\item \emph{Table cascade scan and 2024--2026 priority screen.} Applying the subcode and lengthening propagation rules of Proposition~\ref{prop:propagation}(i)--(ii) across $53{,}752$ cells of \texttt{codetables.de} ($q \in \{2, 3, 4, 5, 7\}$) confirms that the four $q = 4$ records touch $1{,}707$ reachable cells and the three $q = 5$ records touch $1{,}709$ reachable cells, yielding strictly improved lower bounds exclusively at the seven parent parameters themselves (every descendent cell already had $d_L \ge 7$ or $d_L \ge 8$). An exhaustive literature screen indexing $192$ quantum error-correction preprints posted to the arXiv across 2024--2026 ($191$ PDFs and $1$ HTML source parsed in full; Appendix~\ref{app:literature}) verifies that none of the seven promoted parameter sets appears in published or preprint sources. We also note that~\cite{BagDinhPanario2024} constructs a $q = 5$ quasi-twisted code $[[31, 12, 8]]_5$ tightening the 11~December~2026 \texttt{codetables.de} entry $[[31, 12]]_5\;[7, 10]$; direct exact verification confirms its purity ($d^\perp = d = 8$), whence pure puncturing (Proposition~\ref{prop:propagation}(iii)) also settles $[[30, 13, 7]]_5$, so we exclude $[[30, 13, 7]]_5$ and its descendents from our constructive targets.
+\end{enumerate}
+
+\section{Nonbinary Symplectic Expurgation and Disjoint-Support MITM}
+\label{sec:symplectic}
+
+Let $q = p^m$, where $p$ is prime and $m \ge 1$, and denote by $\Tr_{\F_q/\F_p} \colon \F_q \to \F_p$, $\Tr_{\F_q/\F_p}(\alpha) = \sum_{r=0}^{m-1} \alpha^{p^r}$, the absolute field trace. Write phase-space vectors as $w = (x, z) \in \F_q^{2n}$ with $x = (x_1, \dots, x_n) \in \F_q^n$ and $z = (z_1, \dots, z_n) \in \F_q^n$. In our constructive search and certification pipelines, prime-power extension fields are represented canonically via Conway/primitive polynomials: $\F_4 = \F_2[\omega]/(\omega^2 + \omega + 1)$, $\F_8 = \F_2[\gamma]/(\gamma^3 + \gamma + 1)$, $\F_{16} = \F_2[\beta]/(\beta^4 + \beta + 1)$, and $\F_{p^2} = \F_p[\beta]/(\beta^2 - \delta_p)$ for odd primes $p$ with standard non-square $\delta_p \in \F_p^\times$ (Appendix~\ref{app:algebraic}).
+
+\subsection{Symplectic and Trace-Symplectic Geometry}
+
+\begin{definition}[Symplectic and trace-symplectic forms]
+\label{def:forms}
+The \emph{$\F_q$-symplectic form} $\langle \cdot, \cdot \rangle_{\mathrm{s}} \colon \F_q^{2n} \times \F_q^{2n} \to \F_q$ and the \emph{$\F_p$-trace-symplectic form} $\langle \cdot, \cdot \rangle_{\mathrm{ts}} \colon \F_q^{2n} \times \F_q^{2n} \to \F_p$ are defined for $w = (x, z)$ and $w' = (x', z')$ by
+\begin{equation}
+\label{eq:symp-forms}
+\langle w, w' \rangle_{\mathrm{s}} := \sum_{i=1}^n (x_i z'_i - z_i x'_i) \in \F_q,
+\qquad
+\langle w, w' \rangle_{\mathrm{ts}} := \Tr_{\F_q/\F_p}\bigl(\langle w, w' \rangle_{\mathrm{s}}\bigr) \in \F_p.
+\end{equation}
+For any subset $S \subseteq \F_q^{2n}$, we write $S^{\perp_{\mathrm{s}}} := \{w' \in \F_q^{2n} : \langle w, w' \rangle_{\mathrm{s}} = 0 \;\forall w \in S\}$ and $S^{\perp_{\mathrm{ts}}} := \{w' \in \F_q^{2n} : \langle w, w' \rangle_{\mathrm{ts}} = 0 \;\forall w \in S\}$.
+\end{definition}
+
+Because $\Tr_{\F_q/\F_p}$ is surjective onto $\F_p$, the pairing $(\alpha, \beta) \mapsto \Tr_{\F_q/\F_p}(\alpha \beta)$ is nondegenerate on $\F_q \times \F_q$, making $(\F_q^{2n}, \langle \cdot, \cdot \rangle_{\mathrm{ts}})$ a nondegenerate $2mn$-dimensional symplectic vector space over $\F_p$. By Ashikhmin--Knill~\cite{AshikhminKnill2001} and Ketkar et al.~\cite[Theorem~13]{Ketkar2006}, an $\F_p$-subspace $C \subseteq \F_q^{2n}$ with $C \subseteq C^{\perp_{\mathrm{ts}}}$ and $\dim_{\F_p}(C) = m(n - k)$ ($0 \le k \le n$) defines an $[[n, k, d(C)]]_q$ stabilizer code with distance~\eqref{eq:grassl-distance}.
+
+\begin{lemma}[Coincidence of duals for $\F_q$-linear subspaces]
+\label{lem:dual-coincidence}
+Let $C \subseteq \F_q^{2n}$ be an $\F_q$-linear subspace. Then $C^{\perp_{\mathrm{ts}}} = C^{\perp_{\mathrm{s}}}$. In particular, $C$ is $\F_p$-trace-symplectically isotropic if and only if $C$ is $\F_q$-symplectically isotropic, and its stabilizer minimum distance~\eqref{eq:grassl-distance} is computed identically with respect to $C^{\perp_{\mathrm{s}}}$.
+\end{lemma}
+
+\begin{proof}
+Clearly $C^{\perp_{\mathrm{s}}} \subseteq C^{\perp_{\mathrm{ts}}}$ since $\Tr_{\F_q/\F_p}(0) = 0$. Conversely, suppose $w' \in C^{\perp_{\mathrm{ts}}}$ and let $c \in C$. Since $C$ is closed under $\F_q$-scalar multiplication, $\alpha c \in C$ for every $\alpha \in \F_q$, whence $\Tr_{\F_q/\F_p}(\alpha \langle c, w' \rangle_{\mathrm{s}}) = \langle \alpha c, w' \rangle_{\mathrm{ts}} = 0$ for all $\alpha \in \F_q$. By nondegeneracy of the trace pairing on $\F_q$, $\langle c, w' \rangle_{\mathrm{s}} = 0$, so $w' \in C^{\perp_{\mathrm{s}}}$.
+\end{proof}
+
+To construct randomized symplectic encoders over $\F_q$, recall that for any $v \in \F_q^{2n}$ and $\alpha \in \F_q$, the \emph{symplectic transvection}
+\begin{equation}
+\label{eq:transvection}
+T_{v,\alpha}(u) := u + \alpha \langle u, v \rangle_{\mathrm{s}}\, v
+\end{equation}
+preserves $\langle \cdot, \cdot \rangle_{\mathrm{s}}$ over every finite field $\F_q$, since $\langle v, v \rangle_{\mathrm{s}} = 0$ and $\langle v, u' \rangle_{\mathrm{s}} = -\langle u', v \rangle_{\mathrm{s}}$ yield
+\[
+\langle T_{v,\alpha}(u), T_{v,\alpha}(u') \rangle_{\mathrm{s}}
+= \langle u, u' \rangle_{\mathrm{s}} + \alpha \langle u, v \rangle_{\mathrm{s}} \langle v, u' \rangle_{\mathrm{s}} + \alpha \langle u', v \rangle_{\mathrm{s}} \langle u, v \rangle_{\mathrm{s}} = \langle u, u' \rangle_{\mathrm{s}}.
+\]
+Moreover, the transvections $\{T_{v,\alpha} : v \in \F_q^{2n} \setminus \{0\},\; \alpha \in \F_q^\times\}$ generate the full symplectic group $\Sp(2n, \F_q)$. Applying a sequence of transvections (or symplectic Gram--Schmidt orthogonalization) produces a matrix $M \in \Sp(2n, \F_q)$ whose rows $(g_1, \dots, g_n; h_1, \dots, h_n)$ satisfy $\langle g_i, g_j \rangle_{\mathrm{s}} = \langle h_i, h_j \rangle_{\mathrm{s}} = 0$ and $\langle g_i, h_j \rangle_{\mathrm{s}} = \delta_{ij}$.
+
+\subsection{Isotropic Hitting-Set Characterization of Stabilizer Expurgation}
+
+Fix integers $0 \le k < k_0 \le n$ with $s := k_0 - k \ge 1$, and let $(g_1, \dots, g_n; h_1, \dots, h_n)$ be a symplectic basis of $\F_q^{2n}$. Set
+\[
+C_0 := \spanop_{\F_q}(g_1, \dots, g_{n-k_0}), \qquad
+\bar{x}_a := g_{n-k_0+a}, \quad \bar{z}_a := h_{n-k_0+a} \quad (1 \le a \le k_0).
+\]
+Then $C_0$ is an $\F_q$-linear isotropic subspace of dimension $n - k_0$, and $C_0^{\perp_{\mathrm{s}}} = C_0^{\perp_{\mathrm{ts}}} = C_0 \oplus L_0$, where $L_0 := \spanop_{\F_q}(\bar{x}_1, \dots, \bar{x}_{k_0}, \bar{z}_1, \dots, \bar{z}_{k_0})$. Define the \emph{logical coordinate projection} $\lambda \colon C_0^{\perp_{\mathrm{s}}} \to \F_q^{2k_0}$ by
+\begin{equation}
+\label{eq:logical-proj}
+\lambda(w) := \bigl(\langle w, \bar{z}_1 \rangle_{\mathrm{s}}, \dots, \langle w, \bar{z}_{k_0} \rangle_{\mathrm{s}}, -\langle w, \bar{x}_1 \rangle_{\mathrm{s}}, \dots, -\langle w, \bar{x}_{k_0} \rangle_{\mathrm{s}}\bigr),
+\end{equation}
+and the section $\iota \colon \F_q^{2k_0} \to L_0$, $\iota(\eta, \zeta) := \sum_{a=1}^{k_0} (\eta_a \bar{x}_a + \zeta_a \bar{z}_a)$. By the symplectic relations on $(g_i; h_j)$, every $w \in C_0^{\perp_{\mathrm{s}}}$ decomposes uniquely as $w = c_0 + \iota(\lambda(w))$ with $c_0 \in C_0$, $\ker(\lambda) = C_0$, and
+\begin{equation}
+\label{eq:isometry-lambda}
+\langle w, w' \rangle_{\mathrm{s}} = \langle \lambda(w), \lambda(w') \rangle_{\mathrm{s}, k_0}
+\quad \text{and} \quad
+\langle w, w' \rangle_{\mathrm{ts}} = \langle \lambda(w), \lambda(w') \rangle_{\mathrm{ts}, k_0}
+\qquad \forall\, w, w' \in C_0^{\perp_{\mathrm{s}}},
+\end{equation}
+where $\langle \cdot, \cdot \rangle_{\mathrm{s}, k_0}$ and $\langle \cdot, \cdot \rangle_{\mathrm{ts}, k_0}$ denote the forms~\eqref{eq:symp-forms} on $\F_q^{2k_0}$.
+
+\begin{theorem}[Trace-symplectic and $\F_q$-symplectic isotropic expurgation]
+\label{thm:expurgation}
+Let $C_0 \subseteq \F_q^{2n}$ and $\lambda \colon C_0^{\perp_{\mathrm{s}}} \to \F_q^{2k_0}$ be as above with $k_0 = k + s$ ($k \ge 1$, $s \ge 1$), and let
+\[
+\mathcal{B}_{<d}(C_0) := \bigl\{w \in C_0^{\perp_{\mathrm{s}}} \setminus C_0 : \wts(w) \le d - 1\bigr\}
+\]
+be the set of undetectable logical errors of weight at most $d - 1$ for $C_0$. For any $\F_p$-linear subspace $W \subseteq \F_q^{2k_0}$ of $\F_p$-dimension $ms$ satisfying $W \subseteq W^{\perp_{\mathrm{ts}, k_0}}$, define $C_W := C_0 \oplus \iota(W)$. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=2pt]
+\item $C_W$ is an $\F_p$-linear trace-symplectically isotropic subspace of $\F_q^{2n}$ of $\F_p$-dimension $m(n - k)$, defining an $[[n, k, d(C_W)]]_q$ stabilizer code, with centralizer $C_W^{\perp_{\mathrm{ts}}} = \{w \in C_0^{\perp_{\mathrm{s}}} : \lambda(w) \in W^{\perp_{\mathrm{ts}, k_0}}\}$.
+\item The code $C_W$ achieves minimum distance $d(C_W) \ge d$ if and only if
+\begin{equation}
+\label{eq:nec-suff-expurg}
+\lambda(w) \notin W^{\perp_{\mathrm{ts}, k_0}} \setminus W \qquad \forall\, w \in \mathcal{B}_{<d}(C_0).
+\end{equation}
+\item In particular, if $W$ is an $\F_q$-linear isotropic subspace of dimension $s$ with basis $\{u_1, \dots, u_s\} \subset \F_q^{2k_0}$ satisfying the hitting-set condition
+\begin{equation}
+\label{eq:fq-hitting-set}
+\forall\, w \in \mathcal{B}_{<d}(C_0), \quad \exists\, a \in \{1, \dots, s\} \text{ such that } \langle u_a, \lambda(w) \rangle_{\mathrm{s}, k_0} \neq 0,
+\end{equation}
+then $d(C_W) \ge d$ (and $C_W$ is pure to distance $d$ whenever $C_0 \setminus \{0\}$ contains no vector of weight $< d$). Moreover, since $\langle u_a, \alpha \lambda(w) \rangle_{\mathrm{s}, k_0} = \alpha \langle u_a, \lambda(w) \rangle_{\mathrm{s}, k_0}$ for all $\alpha \in \F_q^\times$, condition~\eqref{eq:fq-hitting-set} needs to be verified only on one projective representative of $\F_q^\times w$ for each ray in $\mathcal{B}_{<d}(C_0)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Since $C_0 \cap L_0 = \{0\}$ and $\iota \colon \F_q^{2k_0} \to L_0$ is injective, $\dim_{\F_p}(C_W) = \dim_{\F_p}(C_0) + \dim_{\F_p}(W) = m(n - k_0) + ms = m(n - k)$. By~\eqref{eq:isometry-lambda} and $W \subseteq W^{\perp_{\mathrm{ts}, k_0}}$, $\langle c_0 + \iota(u), c'_0 + \iota(u') \rangle_{\mathrm{ts}} = \langle u, u' \rangle_{\mathrm{ts}, k_0} = 0$ for all $c_0, c'_0 \in C_0$ and $u, u' \in W$, so $C_W \subseteq C_W^{\perp_{\mathrm{ts}}}$. Furthermore, $C_0 \subseteq C_W$ implies $C_W^{\perp_{\mathrm{ts}}} \subseteq C_0^{\perp_{\mathrm{ts}}} = C_0^{\perp_{\mathrm{s}}}$ (by Lemma~\ref{lem:dual-coincidence}). For any $w \in C_0^{\perp_{\mathrm{s}}}$, $\langle c_0 + \iota(u), w \rangle_{\mathrm{ts}} = \langle u, \lambda(w) \rangle_{\mathrm{ts}, k_0}$, so $w \in C_W^{\perp_{\mathrm{ts}}}$ if and only if $\lambda(w) \in W^{\perp_{\mathrm{ts}, k_0}}$.
+
+(ii) By part~(i) and $\ker(\lambda) = C_0$, an element $w \in C_0^{\perp_{\mathrm{s}}}$ lies in $C_W^{\perp_{\mathrm{ts}}} \setminus C_W$ if and only if $\lambda(w) \in W^{\perp_{\mathrm{ts}, k_0}} \setminus W$. Since $0 \in W$, no element of $C_0$ (for which $\lambda(w) = 0$) can lie in $C_W^{\perp_{\mathrm{ts}}} \setminus C_W$. Thus $\{w \in C_W^{\perp_{\mathrm{ts}}} \setminus C_W : \wts(w) \le d - 1\} = \{w \in \mathcal{B}_{<d}(C_0) : \lambda(w) \in W^{\perp_{\mathrm{ts}, k_0}} \setminus W\}$, which is empty if and only if~\eqref{eq:nec-suff-expurg} holds.
+
+(iii) When $W = \spanop_{\F_q}(u_1, \dots, u_s)$ is $\F_q$-linear, Lemma~\ref{lem:dual-coincidence} applied on $\F_q^{2k_0}$ gives $W^{\perp_{\mathrm{ts}, k_0}} = W^{\perp_{\mathrm{s}, k_0}}$. Condition~\eqref{eq:fq-hitting-set} states precisely that $\lambda(w) \notin W^{\perp_{\mathrm{s}, k_0}}$ for all $w \in \mathcal{B}_{<d}(C_0)$, which implies~\eqref{eq:nec-suff-expurg}. If in addition $\wts(c_0) \ge d$ for all $c_0 \in C_0 \setminus \{0\}$, then no vector $w \in C_0^{\perp_{\mathrm{s}}} \setminus \{0\}$ of weight $< d$ satisfies $\lambda(w) = 0$ or $\lambda(w) \in W^{\perp_{\mathrm{s}, k_0}}$, so $C_W^{\perp_{\mathrm{ts}}} \setminus \{0\}$ contains no vector of weight $< d$, proving $d^\perp(C_W) \ge d$. Projective invariance follows immediately from $\F_q$-bilinearity of $\langle \cdot, \cdot \rangle_{\mathrm{s}, k_0}$.
+\end{proof}
+
+\begin{remark}[Half-ququad $\F_2$-additive relaxation at $q = 4$]
+\label{rem:f4-additive}
+When $q = 4$ ($p = 2, m = 2$), Theorem~\ref{thm:expurgation}(i)--(ii) also permits choosing $W \subseteq \F_4^{2k_0}$ as an $\F_2$-linear trace-symplectic isotropic subspace of $\F_2$-dimension $2s$ rather than an $\F_4$-linear subspace of $\F_4$-dimension $s$. All four quaternary codes in Theorem~\ref{thm:seven-records} turn out to be $\F_4$-linear directly.
+\end{remark}
+
+\subsection{Counting Isotropic Extensions and Disjoint-Support Syndrome Enumeration}
+
+The number of nonzero vectors $w \in \F_q^{2n}$ of symplectic weight at most $d - 1$ is $\sum_{w=1}^{d-1} \binom{n}{w}(q^2 - 1)^w$, and these vectors fall into $\frac{1}{q-1}\sum_{w=1}^{d-1} \binom{n}{w}(q^2 - 1)^w$ projective $\F_q^\times$-rays.
+
+\begin{proposition}[Exact incidence probabilities and isotropic counts]
+\label{prop:first-moment}
+Let $q$ be a prime power and $1 \le k < k_0 = k + s \le n$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=2pt]
+\item If $M \in \Sp(2n, \F_q)$ is uniformly distributed and $C_0$ is spanned by the first $n - k_0$ rows $g_1, \dots, g_{n-k_0}$ of $M$, then every fixed $w \in \F_q^{2n} \setminus \{0\}$ satisfies
+\[
+\Pr\bigl[w \in C_0^{\perp_{\mathrm{s}}}\bigr] = \frac{q^{n+k_0} - 1}{q^{2n} - 1} \le q^{-(n-k_0)},
+\]
+with strict inequality whenever $k_0 < n$.
+\item If $W \subseteq \F_q^{2k_0}$ is a uniformly distributed $s$-dimensional $\F_q$-isotropic subspace, then every fixed $y \in \F_q^{2k_0} \setminus \{0\}$ satisfies
+\[
+\Pr\bigl[y \in W^{\perp_{\mathrm{s}, k_0}}\bigr] = \frac{q^{2k_0 - s} - 1}{q^{2k_0} - 1} < q^{-s}.
+\]
+\item The number of $s$-dimensional $\F_q$-isotropic subspaces of $\F_q^{2k_0}$ is
+\[
+\mathcal{N}_{\mathrm{iso}}(q, k_0, s) = \prod_{j=0}^{s-1} \frac{q^{2(k_0 - j)} - 1}{q^{s - j} - 1} \ge q^{2sk + s(s+1)/2}.
+\]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) By Witt's theorem, $\Sp(2n, \F_q)$ acts transitively on $\F_q^{2n} \setminus \{0\}$, and $C_0^{\perp_{\mathrm{s}}}$ is the image under $M^{-1}$ of a fixed subspace of dimension $n + k_0$. Hence the probability equals the proportion of nonzero vectors lying in an $(n + k_0)$-dimensional subspace, namely $(q^{n+k_0} - 1)/(q^{2n} - 1) \le q^{-(n-k_0)}$, strictly so when $k_0 < n$.
+
+(ii) Since $\Sp(2k_0, \F_q)$ acts transitively on the set of $s$-dimensional isotropic subspaces, $W$ is distributed as $\phi(W_0)$ for a fixed isotropic $W_0$ and a uniformly distributed $\phi \in \Sp(2k_0, \F_q)$. Then $y \in \phi(W_0)^{\perp_{\mathrm{s}, k_0}}$ if and only if $\phi^{-1}(y) \in W_0^{\perp_{\mathrm{s}, k_0}}$, and $\phi^{-1}(y)$ is uniformly distributed on $\F_q^{2k_0} \setminus \{0\}$; the probability is thus $(q^{2k_0 - s} - 1)/(q^{2k_0} - 1) < q^{-s}$.
+
+(iii) Choosing an ordered basis $(u_1, \dots, u_s)$ of an isotropic subspace proceeds sequentially via $u_{j+1} \in S_j^{\perp_{\mathrm{s}, k_0}} \setminus S_j$, where $S_j := \spanop(u_1, \dots, u_j)$ ($0 \le j \le s - 1$), yielding $\prod_{j=0}^{s-1}(q^{2k_0 - j} - q^j)$ choices. Dividing by $|\mathrm{GL}(s, \F_q)| = \prod_{j=0}^{s-1}(q^s - q^j)$ gives the product formula. Since $(a - 1)/(b - 1) \ge a/b$ whenever $a \ge b > 1$, each factor is at least $q^{2k_0 - j - s}$, with exponent sum
+\[
+\sum_{j=0}^{s-1}(2k_0 - j - s) = 2sk + \frac{s(s+1)}{2}.
+\]
+\end{proof}
+
+\begin{remark}[Heuristic expurgation phase ratio and Basis-Rotation Weighted-Tabu]
+\label{rem:heuristic}
+Define the \emph{projective low-weight density}
+\begin{equation}
+\label{eq:mu-proj}
+\mu_{\mathrm{proj}}(q, n, k, d) := \frac{q^{k-n}}{q - 1} \sum_{w=1}^{d-1} \binom{n}{w}(q^2 - 1)^w,
+\qquad
+R(q, n, k, d) := q\mu_{\mathrm{proj}}(q, n, k, d) - (2k + 2).
+\end{equation}
+By Proposition~\ref{prop:first-moment}(i), the expected number $M_0$ of projective rays of weight at most $d - 1$ in $C_0^{\perp_{\mathrm{s}}}$ satisfies $\mathbb{E}[M_0] \approx q^s \mu_{\mathrm{proj}}$. At step $s = 1$, a single isotropic generator $u_1 \in \F_q^{2k+2} \setminus \{0\}$ hits roughly $(q-1)/q$ of the $q \mu_{\mathrm{proj}}$ rays, leaving $R = q\mu_{\mathrm{proj}} - (2k + 2)$ as an empirical offset comparing scaled ray burden against the $2k + 2$ logical coordinates. Inside the search heuristic (which plays no role in certification), Basis-Rotation Weighted-Tabu maintains frequency-weighted hitting penalties across rays in $\mathcal{B}_{<d}(C_0)$ and executes local symplectic basis rotations inside $\Sp(2k_0, \F_q)$ to escape local minima.
+\end{remark}
+
+\begin{lemma}[Canonical disjoint-support splitting]
+\label{lem:mitm}
+Let $C \subseteq \F_q^{2n}$ be $\F_q$-linear with generators $g_1, \dots, g_r$ and syndrome map $\sigma_C(u) := (\langle g_1, u \rangle_{\mathrm{s}}, \dots, \langle g_r, u \rangle_{\mathrm{s}})$, and fix a transversal $\mathcal{T}_q \subset \F_q^2 \setminus \{(0,0)\}$ of the $q + 1$ points of $\mathrm{PG}(1, q)$. Every projective ray $\F_q^\times w$ with $1 \le \wts(w) \le d - 1$ contains a unique vector $w^\star$ whose first nonzero coordinate pair lies in $\mathcal{T}_q$. If $v := \wts(w^\star) \ge 2$ and $i_1 < \dots < i_v$ is the support of $w^\star$, the restrictions $w_1$ and $w_2$ of $w^\star$ to $\{i_1, \dots, i_{\lfloor v/2 \rfloor}\}$ and $\{i_{\lfloor v/2 \rfloor + 1}, \dots, i_v\}$ satisfy $\wts(w_1) = \lfloor v/2 \rfloor \le \lfloor (d-1)/2 \rfloor$, $\wts(w_2) = \lceil v/2 \rceil \le \lceil (d-1)/2 \rceil$, $\max \supp(w_1) < \min \supp(w_2)$, and
+\[
+w^\star \in C^{\perp_{\mathrm{s}}} \iff \sigma_C(w_1) = -\sigma_C(w_2).
+\]
+Consequently, enumerating all normalized $w_1$ of weight $\lfloor v/2 \rfloor$ in a table keyed by $\sigma_C(w_1)$, and querying with all $w_2$ of weight $\lceil v/2 \rceil$ whose support lies strictly to the right of that of $w_1$, lists every projective ray of weight $v$ in $C^{\perp_{\mathrm{s}}}$ exactly once.
+\end{lemma}
+
+\begin{proof}
+Since $|\F_q^2 \setminus \{(0,0)\}| = (q - 1)(q + 1)$ and $\F_q^\times$ acts freely on it, a unique scalar moves the first nonzero coordinate pair into $\mathcal{T}_q$. The decomposition $w^\star = w_1 + w_2$ is uniquely determined by $\supp(w^\star)$, and $w_1$ inherits the normalized first coordinate. Linearity of $\sigma_C$ gives $\sigma_C(w^\star) = \sigma_C(w_1) + \sigma_C(w_2)$, so $w^\star \in C^{\perp_{\mathrm{s}}}$ if and only if $\sigma_C(w_1) = -\sigma_C(w_2)$.
+\end{proof}
+
+\subsection{Standard Stabilizer Propagation Rules}
+
+To evaluate table cascades and converse reductions consistently with \texttt{codetables.de}~\cite{CRSS1998,Rains1999Nonbinary,GrasslCodetables}, we use three standard propagation rules (proved in full in Appendix~\ref{app:algebraic} and formalized in Lean~4).
+
+\begin{proposition}[Stabilizer propagation rules]
+\label{prop:propagation}
+Let $q = p^m$ be a prime power.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=2pt]
+\item \emph{(Subcode rule.)} From an $[[n, k, d]]_q$ stabilizer code with $k \ge 2$, or with $k = 1$ and $d^\perp = d$, one obtains an $[[n, k - 1, d']]_q$ stabilizer code with $d' \ge d$.
+\item \emph{(Lengthening rule.)} From an $[[n, k, d]]_q$ stabilizer code with $k \ge 1$, one obtains an $[[n + 1, k, d']]_q$ stabilizer code with $d' \ge d$.
+\item \emph{(Puncturing rule for pure codes.)} From an $[[n, k, d]]_q$ stabilizer code with $n \ge 2$, $d \ge 2$, and $d^\perp = d$, one obtains an $[[n - 1, k + 1, d']]_q$ stabilizer code with $d' \ge d^\perp(C'') \ge d - 1$, where $C''$ denotes its shortened stabilizer.
+\end{enumerate}
+\end{proposition}
+
+\section{Split Weight Enumerators, Conditioned Terwilliger SDPs, Rational Certificates, and CWS Reductions}
+\label{sec:bounds}
+
+We now turn to exact algebraic and semidefinite nonexistence tools for finite-length quantum codes.
+
+\subsection{Weight-Parity Homomorphism and Shortening Coupling}
+
+For an $[[n, k, d]]_2$ binary stabilizer code corresponding to an isotropic subspace $C \subseteq \F_2^{2n}$ of dimension $n - k$, denote its stabilizer and centralizer weight enumerators by $A(x, y) = \sum_{w=0}^n A_w x^{n-w} y^w$ and $B(x, y) = \sum_{w=0}^n B_w x^{n-w} y^w$, where $A_w = |\{u \in C : \wts(u) = w\}|$ and $B_w = |\{u \in C^{\perp_{\mathrm{s}}} : \wts(u) = w\}|$. By the Shor--Laflamme and Rains quantum MacWilliams and shadow identities~\cite{ShorLaflamme1997,CRSS1998,Rains1998Shadow},
+\begin{equation}
+\label{eq:macwilliams-shadow}
+B(x, y) = \frac{1}{2^{n-k}}\, A(x + 3y, x - y), \qquad
+S(x, y) = \sum_{w=0}^n S_w x^{n-w} y^w = \frac{1}{2^{n-k}}\, A(x + 3y, y - x),
+\end{equation}
+with $B_w - A_w \ge 0$ ($B_w - A_w = 0$ for $1 \le w \le d - 1$ when $k \ge 1$) and $S_w \ge 0$ for all $0 \le w \le n$.
+
+\begin{lemma}[Binary symplectic weight-parity homomorphism]
+\label{lem:parity-hom}
+For all $u = (x, z)$ and $v = (x', z')$ in $\F_2^{2n}$,
+\begin{equation}
+\label{eq:wt-parity}
+\wts(u + v) \equiv \wts(u) + \wts(v) + \langle u, v \rangle_{\mathrm{s}} \pmod{2}.
+\end{equation}
+Consequently, on any isotropic subspace $C \subseteq \F_2^{2n}$, $u \mapsto \wts(u) \bmod 2$ is an $\F_2$-linear group homomorphism $C \to \F_2$: either $\wts(u)$ is even for every $u \in C$ (\emph{Type~II}), or $\sum_{w\text{ even}} A_w = \sum_{w\text{ odd}} A_w = \frac{1}{2}|C|$ (\emph{Type~I}).
+\end{lemma}
+
+\begin{proof}
+For $(a, b) \in \F_2^2$, $\mathbf{1}_{(a,b) \neq (0,0)} \equiv a + b + ab \pmod 2$. Summing over $i = 1, \dots, n$ gives $\wts(x, z) \equiv \sum_{i=1}^n (x_i + z_i + x_i z_i) \pmod 2$, and expanding $(x_i + x'_i)(z_i + z'_i)$ yields $\wts(u + v) \equiv \wts(u) + \wts(v) + \langle u, v \rangle_{\mathrm{s}} \pmod 2$. On an isotropic subspace $\langle u, v \rangle_{\mathrm{s}} = 0$, so the parity map is linear on $C$.
+\end{proof}
+
+A long-standing open question in the qubit table~\cite{GrasslCodetables,CRSS1998} is whether an extremal self-dual $[[24, 0, 10]]_2$ code exists; both $[[24, 0]]_2$ and $[[23, 1]]_2$ retain a gap of two. Theorem~\ref{thm:shortening-24-23} provides the exact shortening reduction and unique weight spectra (consistent with~\cite{Lai2026}).
+
+\begin{theorem}[{Shortening coupling and unique spectra for $[[24, 0, 10]]_2$ and $[[23, 1, 9]]_2$}]
+\label{thm:shortening-24-23}
+Suppose a self-dual binary stabilizer code $C \subseteq \F_2^{48}$ with parameters $[[24, 0, 10]]_2$ exists. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=2pt]
+\item $C$ is necessarily Type~II and has the unique weight enumerator
+\begin{align}
+\label{eq:A24}
+A_{24}(x, y) &= x^{24} + 18216\, x^{14} y^{10} + 156492\, x^{12} y^{12} + 1147608\, x^{10} y^{14} + 3736557\, x^8 y^{16} \nonumber\\
+&\quad + 6248088\, x^6 y^{18} + 4399164\, x^4 y^{20} + 1038312\, x^2 y^{22} + 32778\, y^{24}.
+\end{align}
+\item For every coordinate $i \in \{1, \dots, 24\}$, shortening $C$ and puncturing its dual at $i$ (Proposition~\ref{prop:propagation}(iii)) yields a pure Type~II $[[23, 1, 9]]_2$ code, and every pure Type~II $[[23, 1, 9]]_2$ code has the unique weight enumerator
+\begin{align}
+\label{eq:A23}
+A_{23}(x, y) &= x^{23} + 10626\, x^{13} y^{10} + 78246\, x^{11} y^{12} + 478170\, x^9 y^{14} + 1245519\, x^7 y^{16} \nonumber\\
+&\quad + 1562022\, x^5 y^{18} + 733194\, x^3 y^{20} + 86526\, x y^{22} = \frac{1}{24}\,\frac{\partial A_{24}}{\partial x}.
+\end{align}
+\end{enumerate}
+Consequently, $\neg\exists\;\text{pure Type~II }[[23, 1, 9]]_2 \implies \neg\exists\;[[24, 0, 10]]_2$.
+\end{theorem}
+
+\begin{proof}
+(i) For $[[24, 0, 10]]_2$, $A_0 = 1$, $A_1 = \dots = A_9 = 0$, and $B(x, y) = A(x, y)$ in~\eqref{eq:macwilliams-shadow}. Solving $2^{-24} A(x + 3y, x - y) = A(x, y)$ over $\Q$ expresses $A_{10}, \dots, A_{21}$ uniquely in terms of $(A_{22}, A_{23}, A_{24})$. Substituting into $S(x, y) = 2^{-24} A(x + 3y, y - x)$ gives the exact shadow identity
+\[
+15 S_4 + 6 S_6 + S_8 = -\frac{165}{2^{23}} \sum_{j=5}^{11} A_{2j+1}.
+\]
+Because $S_w \ge 0$ and $A_w \ge 0$, every odd $A_{2j+1}$ vanishes (forcing Type~II) and $S_4 = S_6 = S_8 = 0$, leaving a unique rational solution~\eqref{eq:A24}.
+
+(ii) Since $k = 0$ implies $d = d^\perp = 10$, Proposition~\ref{prop:propagation}(iii) yields a Type~II $[[23, 1, d']]_2$ stabilizer $C'$ with $d^\perp(C') \ge 9$. Conversely, for any pure Type~II $[[23, 1, 9]]_2$ stabilizer, $A'_0 = 1$, $A'_w = 0$ for odd $w$ or $1 \le w \le 9$, and $B'_1 = \dots = B'_8 = 0$ give a full-rank linear system of $7$ equations in $A'_{10}, A'_{12}, \dots, A'_{22}$ with unique solution~\eqref{eq:A23} ($B'_9 = 7590 > 0$). Differentiating~\eqref{eq:A24} verifies $A_{23} = \frac{1}{24}\partial A_{24}/\partial x$.
+\end{proof}
+
+\subsection{High-Weight Reference Stabilizers and Two-Block Split Enumerators}
+\label{subsec:high-weight}
+
+Given a binary stabilizer code $C \subseteq \F_2^{2n}$ and a nonzero reference element $g \in C$ of weight $u = \wts(g)$, we may assume $\supp(g) = U := \{1, \dots, u\}$ with $g|_U = X^{\otimes u}$, leaving $T := \{u + 1, \dots, n\}$ of size $t := n - u$. Partitioning single-qubit Paulis into $r_T$ classes on $T$ and $r_U$ classes on $U$ (specifically, the $H \times R_X$ and $R_X \times R_Y$ split schemes of~\cite{Lai2026}; full definitions in Appendix~\ref{app:algebraic}) yields linear constraints in
+\begin{equation}
+\label{eq:bucket-count}
+N(t, u) = \binom{t + r_T - 1}{r_T - 1} \binom{u + r_U - 1}{r_U - 1}
+\end{equation}
+nonnegative variables per enumerator before further symmetry collapse.
+
+\begin{proposition}[Variable reduction at high reference weight]
+\label{prop:high-weight-collapse}
+If $u \in \{n - 1, n\}$, then $N(t, u) \le r_T \binom{u + r_U - 1}{r_U - 1} = O(n^{r_U - 1})$, whereas $N(t, u) = \Theta(n^{r_T + r_U - 2})$ when $t$ and $u$ grow linearly with $n$. When $t = 1$, local Clifford invariance on the unique idle qubit in $T$ permits averaging over single-qubit Cliffords so that all non-identity letters on $T$ collapse to a single \emph{active} state ($r_T = 2$).
+\end{proposition}
+
+\begin{proof}
+For $t \in \{0, 1\}$, $\binom{t + r_T - 1}{r_T - 1} \in \{1, r_T\}$. When $t = 1$, single-qubit Cliffords on qubit $n$ leave $g$ invariant and act transitively on $\{X, Y, Z\}$ at that coordinate; averaging any feasible split-LP vector over this finite symmetry group preserves feasibility and identifies the three active-qubit counts on $T$.
+\end{proof}
+
+Since $A_{24} = 32{,}778 > 0$ ($t = 0$) in~\eqref{eq:A24} and $A_{22} = 86{,}526 > 0$ ($t = 1$) in~\eqref{eq:A23}, high-weight reference elements always exist in these putative extremal codes.
+
+\subsection{Pure-\texorpdfstring{$\Q$}{Q} Terwilliger SDPs and Rational Dual Certificate Soundness}
+
+To combine spectrum constraints with higher-order correlation bounds without introducing algebraic square roots into rational certificates, we formulate the binary Pauli Terwilliger SDP~\cite{GijswijtSchrijverTanaka2006,MunneNemecHuber2024,MunneHuber2026} (and nonbinary Gijswijt--Schrijver--Tanaka blocks~\cite{GijswijtSchrijverTanaka2006}) strictly over $\Q$.
+
+\begin{theorem}[Pure-$\Q$ Terwilliger block invariance under rational congruence]
+\label{thm:pure-q-congruence}
+Let $\{E_1, \dots, E_B\}$ be the real symmetric Wedderburn blocks of the Pauli Terwilliger algebra on $n$ qudits, and suppose each block $E_b$ is transformed via a nonsingular rational similarity/congruence $F_b(x) := U_b^{\mathrm{T}} E_b(x) U_b$ ($U_b \in \mathrm{GL}_{m_b}(\Q)$ or $U_b \in \mathrm{GL}_{m_b}(\R)$ clearing scalar normalization square roots so that every constraint matrix $F_{b,i}$ has exact rational entries in $\Q^{m_b \times m_b}$). Then $E_b(x) \succeq 0$ for all $b$ if and only if $F_b(x) \succeq 0$ for all $b$. Moreover, every rational dual matrix $Y_b \in \Q^{m_b \times m_b}$ satisfying $Y_b = L_b \diag(D_b) L_b^{\mathrm{T}}$ over $\Q$ certifies $\langle E_b(x), (U_b Y_b U_b^{\mathrm{T}}) \rangle \ge 0$ without irrational arithmetic.
+\end{theorem}
+
+The complete proof, together with the exact integer scaling conventions clearing irrational normalizations in the binary Terwilliger blocks $(a, k)$ ($0 \le a \le k$, $2k \le n + a$), appears in Appendix~\ref{app:algebraic}. In our hierarchy, we test each surviving weight spectrum $A^{(\ell)} \in \Z_{\ge 0}^{n+1}$ inside two rational Terwilliger levels: $T_1$ (fixing the one-point marginal moments $\gamma_w x_{w,0}^{0,0} = A_w^{(\ell)}$ and Type~I/II parity across all blocks) and $T_2$ (a sparser large-$n$ formulation extending up to $n = 24$). Rational dual certification rests on Proposition~\ref{prop:rational-soundness}, proved in Appendix~\ref{app:algebraic} and formalized over $\Q$ in Lean~4.
+
+\begin{proposition}[Exact rational Farkas and $LDL^{\mathrm{T}}$ SDP dual soundness]
+\label{prop:rational-soundness}
+Let $M \in \Q^{(|\mathcal{E}| + |\mathcal{I}|) \times (N+1)}$ define equality rows $r \in \mathcal{E}$ and inequality rows $r \in \mathcal{I}$ on $(x_0, x_1, \dots, x_N) \in \{1\} \times \R_{\ge 0}^N$.
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=2pt]
+\item \emph{(Farkas dual.)} If $u \in \Q^{|\mathcal{E}|+|\mathcal{I}|}$ satisfies $u_r \ge 0$ ($r \in \mathcal{I}$), $\sum_r u_r M_{r,0} < 0$, and $\sum_r u_r M_{r,i} \le 0$ ($1 \le i \le N$), then the linear system is infeasible.
+\item \emph{(Rational $LDL^{\mathrm{T}}$ SDP dual.)} If rational symmetric matrices $F_{b,i} \in \Q^{m_b \times m_b}$ constrain $F_b(x) := F_{b,0} + \sum_{i=1}^N x_i F_{b,i} \succeq 0$, and there exist $u_r \in \Q$ ($u_r \ge 0$ for $r \in \mathcal{I}$), unit lower-triangular $L_b \in \Q^{m_b \times m_b}$, and nonnegative vectors $D_b \in \Q_{\ge 0}^{m_b}$ with $Y_b := L_b \diag(D_b) L_b^{\mathrm{T}}$ satisfying $\sum_b \langle Y_b, F_{b,0} \rangle + \sum_r u_r M_{r,0} < 0$ and $\sum_b \langle Y_b, F_{b,i} \rangle + \sum_r u_r M_{r,i} \le 0$ ($1 \le i \le N$), then the augmented SDP is infeasible over $\R$.
+\end{enumerate}
+\end{proposition}
+
+\subsection{Codeword-Stabilized Non-Additive Codes and Degenerate Hyperplane Reduction}
+\label{sec:cws}
+
+Beyond stabilizer codes, codeword-stabilized (CWS) codes~\cite{YuChenOh2008,Cross2009} in standard form consist of a simple undirected graph $G = (\{1, \dots, n\}, E)$ with hollow binary adjacency matrix $\Gamma \in \F_2^{n \times n}$ and $K$ distinct words $\mathcal{C} \subseteq \F_2^n$ spanning $\mathcal{Q} = \spanop_{\C}\{Z^c |G\rangle : c \in \mathcal{C}\}$, where $|G\rangle$ is stabilized by $S_i := X_i \prod_{\{i,j\}\in E} Z_j$. Let $\Cl_G(u, v) := v + \Gamma u \pmod{2}$, $\mathcal{E}_{<d} := \{(u, v) \in \F_2^{2n} : 1 \le \wts(u, v) \le d - 1\}$, and $\mathcal{D}_G := \{\Cl_G(u, v) : (u, v) \in \mathcal{E}_{<d}\}$.
+
+\begin{theorem}[Exact pure and degenerate CWS Knill--Laflamme criterion]
+\label{thm:cws-kl}
+Let $|\mathcal{C}| = K \ge 2$ and $d \ge 2$. Then $\mathcal{Q}$ is an $((n, K, d))_2$ quantum code if and only if:
+\begin{enumerate}[label=(\roman*),leftmargin=2.2em,itemsep=2pt]
+\item \emph{(Off-diagonal Cayley independence.)} $(c + c') \notin \mathcal{D}_G \setminus \{0\}$ for all distinct $c, c' \in \mathcal{C}$ (equivalently, $\mathcal{C}$ is an independent set in $\Cay(\F_2^n, \mathcal{D}_G \setminus \{0\})$);
+\item \emph{(Degenerate affine hyperplane alignment.)} For every $(u, v) \in \mathcal{E}_{<d}$ satisfying $\Cl_G(u, v) = 0$ (i.e., $v = \Gamma u$), $c \cdot u \equiv c' \cdot u \pmod{2}$ holds for all $c, c' \in \mathcal{C}$.
+\end{enumerate}
+Moreover, $\mathcal{Q}$ is pure to distance $d$ if and only if $0 \notin \mathcal{D}_G$. Shifting $\mathcal{C} \mapsto \mathcal{C} + c_1$ places $0 \in \mathcal{C}$ and restricts $\mathcal{C}$ to the linear subspace $\{c \in \F_2^n : c \cdot u = 0 \text{ whenever } (u, \Gamma u) \in \mathcal{E}_{<d}\}$.
+\end{theorem}
+
+\begin{proof}
+Since $S_i |G\rangle = |G\rangle$, collecting $X$-factors in $S^u = \varepsilon(u) X^u Z^{\Gamma u}$ ($\varepsilon(u) \in \{\pm 1\}$) gives
+\[
+\langle \psi_c | X^u Z^v | \psi_{c'} \rangle
+= \varepsilon(u) (-1)^{(v + c') \cdot u} \langle G | Z^{c + c' + \Cl_G(u, v)} | G \rangle
+= \varepsilon(u) (-1)^{(v + c') \cdot u}\, \delta_{c + c', \Cl_G(u, v)}.
+\]
+By the Knill--Laflamme condition~\cite{KnillLaflamme1997}, off-diagonal terms ($c \neq c'$) vanish for all $(u, v) \in \mathcal{E}_{<d}$ if and only if~(i) holds, while diagonal terms ($c = c'$, automatically $0$ when $\Cl_G(u,v)\neq 0$) depend trivially on $c$ when $\Cl_G(u,v) = 0$ if and only if~(ii) holds.
+\end{proof}
+
+\subsection{Bound-Hierarchy Calibration and Open-Target Outcomes}
+
+Table~\ref{tab:bounds-summary} and Figure~\ref{fig:bounds} summarize the complete experimental record of our exact rational bound hierarchy across both known refutation benchmarks (validating exact Farkas, $LDL^{\mathrm{T}}$, and branch-and-bound MILP dual soundness) and open targets from Table~\ref{tab:baseline-inventory}. On open targets, exact case-2 $H \times R_X$ Farkas cuts at $u \in \{2, 4\}$ tighten $[[16, 5, 5]]_2$ from $95$ MacWilliams/shadow candidate spectra down to $66$ and then $27$ admissible spectra, while $[[17, 3, 6]]_2$ retains all $7$ Type~I spectra (Type~II/III already excluded by the continuous shadow LP); however, all surviving spectra of $[[16, 5, 5]]_2$, $[[17, 3, 6]]_2$, and $[[23, 1, 9]]_2$ remain feasible under the rationalized $T_1$ Terwilliger SDP, while under the $R_X \times R_Y$ MILP the surviving spectra of $[[16, 5, 5]]_2$ and $[[17, 3, 6]]_2$ remain feasible and $[[23, 1, 9]]_2$ reaches the solver time limit at $u \in \{10, 12, 22\}$ without exclusion; similarly, sparse $T_2$ first-order splitting hits the $5{,}000$-iteration cap across all $36$ extended runs without producing an infeasibility ray. Similarly, non-additive CWS searches reached $((11, 32, 3))_2$, $((12, 16, 4))_2$, and $((13, 17, 4))_2$ below target records ($33$, $17$, $21$) while validating the Lean CWS checker on $((5, 6, 2))_2$, $((9, 12, 3))_2$, and $((10, 24, 3))_2$ (Appendix~\ref{app:bounds}).
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of exact rational bound benchmarks and open-target outcomes across the relaxation hierarchy (LP shadow, split-LP $H \times R_X$ / $R_X \times R_Y$, conditioned $T_1$, sparse $T_2$, and nonbinary GST). All refutation benchmarks satisfy zero primal-dual equality residual over $\Q$.}
+\label{tab:bounds-summary}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{4.35cm}>{\raggedright\arraybackslash}p{6.0cm}@{}}
+\toprule
+Target / Benchmark & Tier & System / Regime & Verified Outcome \\
+\midrule
+$[[7, 1, 4]]_2$        & Calibration & MacWilliams shadow LP       & Exact $\Q$-Farkas refutation ($5$ multipliers) \\
+$((7, 1, 4))_2$        & Calibration & Munn\'{e}--Huber pure SDP   & Exact $\Q$-$LDL^{\mathrm{T}}$ ($20$ blks), $\alpha = 326992125/8589934592$ \\
+$[[17, 6, 5]]_2$       & Calibration & Munn\'{e}--Huber gen.\ SDP  & Exact $\Q$-$LDL^{\mathrm{T}}$ ($90$ blks), $\alpha = 47776786939904$ \\
+$[[14, 3, 5]]_2$       & Calibration & Type~II ($u=2,4$), Type~I $T_1$/MILP & Exact $\Q$-Farkas ($46/82$), $LDL^{\mathrm{T}}$ ($124$--$128$ blks), $5$-leaf MILP \\
+$[[11, 3, 5]]_3$       & Calibration & Split-LP $H \times R_X$ ($u=8$) & Exact $\Q$-Farkas refutation ($280$ multipliers) \\
+$[[11, 5, 4]]_3$       & Calibration & Split-LP $H \times R_X$ ($u=9$) & Exact $\Q$-Farkas refutation ($172$ multipliers) \\
+$[[5, 2, 3]]_3$        & Calibration & Nonbinary GST $q = 3$ SDP   & Exact $\Q$-$LDL^{\mathrm{T}}$ ($24$ blks, $\alpha \approx 5.123 \times 10^4$) \\
+\midrule
+$[[16, 5, 5]]_2$       & Open target & $H \times R_X$ + MILP + $T_1$ + $T_2$ & Pruned $95 \to 66 \to 27$ spectra; $27/27$ $T_1$-feasible, $T_2$ no ray \\
+$[[17, 3, 6]]_2$       & Open target & Shadow LP + MILP + $T_1$ + $T_2$ & $7/7$ Type~I spectra survive MILP \& $T_1$, $T_2$ no ray \\
+$[[23, 1, 9]]_2$, $[[24, 0, 10]]_2$ & Open target & Type~II unique~\eqref{eq:A24}--\eqref{eq:A23} & $T_1$-feasible, $T_2$ 5000-iter inaccurate, MILP timeout/feasible \\
+$[[10, 2, 5]]_4$, $[[11, 2, 5]]_3$, $[[14, 0, 7]]_3$ & Open target & Nonbinary $H\times R_X$ / GST & Primal-feasible or $45\text{ s}$ solver timeout \\
+$((n, 1, d))_2$, $n \in \{23,25,26,27\}$ & Open target & Munn\'{e}--Huber pure SDP & Primal-feasible (no gap closure) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_bounds_hierarchy.pdf}
+\caption{(a)~Exact split-LP pruning funnel on $[[16, 5, 5]]_2$ ($95 \to 66 \to 27$) and $[[17, 3, 6]]_2$ ($7$ Type~I spectra), where all survivors remain $T_1$-feasible. (b)~Exact rational certificate sizes across the seven calibration benchmarks.}
+\label{fig:bounds}
+\end{figure}
+
+\section{Formal Verification in Lean~4.16.0 and Baseline Reconciliation}
+\label{sec:lean}
+
+To eliminate programming, transcription, and finite-field arithmetic bugs from algebraic claims, all structural foundations and concrete code witnesses are formalized in a standalone Lean~4.16.0 library (\texttt{QecCert})~\cite{MouraUllrich2021Lean4} with zero external package dependencies (no Mathlib), zero \texttt{sorry} placeholders, and zero \texttt{native\_decide} calls. Across $21$ source files totaling $10{,}802$ lines (Appendix~\ref{app:lean}), \texttt{QecCert} proves $608$ theorems and lemmas ($303$ public and $4$ private declarations in core algebraic and reflection modules, plus $22$ headline audit theorems backed by $279$ kernel-checked Braun-tree and rational-table sub-lemmas in audit modules). Building the full library with strict warning-as-error checks succeeds cleanly, and auditing \texttt{\#print axioms} across all $325$ public core, reflection, and headline audit theorems confirms that only the three standard constructive/classical Lean axioms appear: \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_lean_architecture.pdf}
+\caption{Two-layer verification architecture separating the Lean~4.16.0 formal kernel (\texttt{QecCert}, Layer~1) from the independent exact-integer C++20 exhaustive dual enumerator proving purity $d_\perp = d$ (Layer~2).}
+\label{fig:lean-arch}
+\end{figure}
+
+Figure~\ref{fig:lean-arch} makes explicit our epistemic boundary:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{Machine-checked in Lean~4.16.0:} $\F_2$/$\F_p$/$\F_4$ arithmetic, trace-symplectic isotropy and full $\F_p$-rank of all seven promoted generator matrices, exact weight-$d$ logical witnesses $w \in C^{\perp_{\mathrm{ts}}} \setminus C$ (proving $d(C) \le d$ and non-triviality), propagation and length-$24$ shortening theorems, rational Farkas/$LDL^{\mathrm{T}}$/split-MILP soundness, CWS Knill--Laflamme equivalence, $6$ Huber--Grassl $q = 5$ QMDS shadow refutations, $3$ CWS calibrations, and $5$ reference stabilizer calibrations (including exhaustive kernel purity on $[[5, 1, 3]]_2$).
+\item \emph{Independently checked by clean-room exact C++20 MITM:} Exhaustive exclusion of all vectors in $C^{\perp_{\mathrm{ts}}} \setminus \{0\}$ of weight $\le d - 1$ for the seven promoted large codes ($n \in [56, 76]$), proving $d^\perp(C) \ge d$ and hence $d(C) = d^\perp(C) = d$. While kernel-evaluating up to $2.02 \times 10^{10}$ vectors directly inside Lean's type-checker is computationally prohibitive at $n = 57, d = 8$, separating the exact MITM enumerator cleanly from all search heuristics permits straightforward independent verification in Magma~\cite{GrasslCodetables,HernandoQuintanaGrassl2024}.
+\end{itemize}
+
+\subsection{Segregated Database Baseline Reconciliation}
+
+During baseline auditing of the 11~December~2026 \texttt{codetables.de} snapshot against published bounds and Proposition~\ref{prop:propagation}(i), we identified ten baseline discrepancies unrelated to new code constructions:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{Six Huber--Grassl $q = 5$ QMDS shadow bounds.} For $q = 5$, Huber and Grassl~\cite{HuberGrassl2020} proved via shadow LP infeasibility that $[[27, 1, 14]]_5$, $[[28, 0, 15]]_5$, $[[31, 1, 16]]_5$, $[[32, 0, 17]]_5$, $[[35, 1, 18]]_5$, and $[[36, 0, 19]]_5$ do not exist (even in pure form for $k = 0$), whereas the 11~December~2026 \texttt{codetables.de} snapshot still listed $d_U$ one higher on those six entries. In \texttt{QecCert.\allowbreak Audit.\allowbreak HuberGrasslQ5}, we formalized complete kernel-checked rational shadow refutations ($42$--$74$ exact integer multipliers, signed on equality rows and nonnegative on inequality rows; Appendix~\ref{app:bounds}) confirming~\cite{HuberGrassl2020}.
+\item \emph{Four binary $k \ge 2$ subcode-monotonicity anomalies.} Proposition~\ref{prop:propagation}(i) maps any $k \ge 2$ stabilizer code to a subcode at $(n, k - 1)$ of distance at least~$d$, forcing $d_U(n, k) \le d_U(n, k - 1)$. As summarized in Table~\ref{tab:monotonicity-errata}, four $k \ge 2$ rows in the raw binary snapshot violate this monotonicity condition, reflecting stale cell synchronizations rather than new mathematical obstructions.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Four binary $k \ge 2$ entries in the 11~December~2026 \texttt{codetables.de} snapshot exhibiting $d_U(n, k) > d_U(n, k - 1)$, contrary to Proposition~\ref{prop:propagation}(i).}
+\label{tab:monotonicity-errata}
+\small
+\begin{tabular}{@{}ccc@{}}
+\toprule
+Cell $[[n, k]]_2$ & Listed $[d_L, d_U]$ at $(n, k)$ & Listed $[d_L, d_U]$ at $(n, k - 1)$ \\
+\midrule
+$[[68, 16]]_2$  & $[12, 27]$ & $[12, 19]$ \\
+$[[96, 50]]_2$  & $[10, 24]$ & $[10, 16]$ \\
+$[[113, 73]]_2$ & $[9, 21]$  & $[9, 12]$  \\
+$[[252, 216]]_2$ & $[6, 19]$ & $[6, 10]$  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Acknowledgments}
+The authors express their sincere gratitude to Mr.~Pritpal Singh, Mrs.~Amajeet Kaur, Miss~Lavanaya Sharma, Gurarpit Singh, Miss~Surinder Kaur, and Mr.~Paramjit Singh for their continuous support and encouragement throughout this work. We also thank Markus Grassl for maintaining \texttt{codetables.de}, Felix Huber and Gerard Angl\`{e}s Munn\'{e} for making their SDP bound tables publicly available, and the developers of the open-source mathematical and Lean~4 formal-verification ecosystems.
+
+\section*{Verification and Reproducibility Artifacts}
+All seven promoted stabilizer generator matrices and logical witnesses are recorded verbatim in Appendix~\ref{app:generators}, accompanied by Magma verification scripts, Error Correction Zoo summary notes, exact C++20/Python distance verifiers, and the standalone Lean~4.16.0 formalization \texttt{QecCert} prepared for submission to \texttt{codetables.de}~\cite{GrasslCodetables}. All verification artifacts and source files are publicly archived at \url{https://github.com/Mehardeep-Singh-GG/codetables.de-}.
+
+\appendix
+
+\section{Extended Algebraic Details and Congruence Proofs}
+\label{app:algebraic}
+
+\subsection{Explicit Finite-Field Specifications and Hermitian Equivalence}
+
+Across constructive searches and formal audits, prime powers $q = p^m$ are fixed concretely as follows:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item $q = 4 = 2^2$: $\F_4 = \F_2[\omega]/(\omega^2 + \omega + 1)$, trace $\Tr_{\F_4/\F_2}(a + b\omega) = b$, encoding $0 \leftrightarrow 0$, $1 \leftrightarrow 1$, $2 \leftrightarrow \omega$, $3 \leftrightarrow \bar{\omega} = 1 + \omega$.
+\item $q = 8 = 2^3$: $\F_8 = \F_2[\gamma]/(\gamma^3 + \gamma + 1)$.
+\item $q = 16 = 2^4$: $\F_{16} = \F_2[\beta]/(\beta^4 + \beta + 1)$.
+\item $q = p^2$ ($p \in \{3, 5, 7\}$): $\F_{p^2} = \F_p[\beta]/(\beta^2 - \delta_p)$ with standard quadratic non-residue $\delta_p \in \F_p^\times$, trace $\Tr_{\F_{p^2}/\F_p}(a + b\beta) = 2a$.
+\end{itemize}
+Writing $u = x + \beta z \in \F_{q^2}^n$ and $v = x' + \beta z' \in \F_{q^2}^n$ with $\F_q$-basis $\{1, \beta\}$ of $\F_{q^2}$ ($\beta^q - \beta = \Delta \neq 0$), the Hermitian inner product $\langle u, v \rangle_H := \sum_{i=1}^n u_i v_i^q$ satisfies
+\begin{align*}
+\langle u, v \rangle_H - \langle u, v \rangle_H^q
+&= \sum_{i=1}^n \bigl((x_i + \beta z_i)(x'_i + \beta^q z'_i) - (x_i + \beta^q z_i)(x'_i + \beta z'_i)\bigr) \\
+&= +(\beta^q - \beta)\sum_{i=1}^n (x_i z'_i - z_i x'_i)
+= +\Delta \langle (x, z), (x', z') \rangle_{\mathrm{s}}.
+\end{align*}
+Hence every $\F_{q^2}$-linear Hermitian self-orthogonal code $C \subseteq C^{\perp_H}$ maps automatically to an $\F_q$-symplectically (and hence trace-symplectically) isotropic stabilizer code over $\F_q$, recovering the Hermitian-to-symplectic dictionary~\cite{AshikhminKnill2001,Ketkar2006,GrasslCodetables}. Note that for $q = 4$ we embed $\F_4^2$ as $\F_{16}$ in Magma export scripts using $\F_{16} = \F_4[w]/(w^2 + w + \omega)$ so that $w + w^4 = 1$ gives trace-Hermitian compatibility directly.
+
+\subsection{Proof of Proposition~\ref{prop:propagation} (Stabilizer Propagation Rules)}
+
+\begin{proof}[Proof of Proposition~\ref{prop:propagation}]
+(i) Let $C \subseteq \F_q^{2n}$ have $\dim_{\F_p}(C) = m(n - k)$. Because $k \ge 1$, the quotient $C^{\perp_{\mathrm{ts}}} / C$ is a nondegenerate symplectic space of dimension $2mk$ over $\F_p$ and therefore contains an $m$-dimensional isotropic subspace $\bar{U}$. Its preimage $C_1$ satisfies $C \subset C_1 \subseteq C_1^{\perp_{\mathrm{ts}}} \subset C^{\perp_{\mathrm{ts}}}$ and $\dim_{\F_p}(C_1) = m(n - (k - 1))$. If $k \ge 2$, then $C_1^{\perp_{\mathrm{ts}}} \setminus C_1 \subseteq C^{\perp_{\mathrm{ts}}} \setminus C$, so every such vector has weight at least $d$. If $k = 1$, then $C_1 = C_1^{\perp_{\mathrm{ts}}}$ and $C_1 \setminus \{0\} \subseteq C^{\perp_{\mathrm{ts}}} \setminus \{0\}$, whose minimum weight is $d^\perp = d$.
+
+(ii) Set $C' := \{(w, (0, a)) : w \in C,\ a \in \F_q\} \subseteq \F_q^{2(n+1)}$, where the last pair is the $(x, z)$-coordinate pair of the new qudit. Then $\dim_{\F_p}(C') = m((n + 1) - k)$, $C'$ is isotropic, and $(C')^{\perp_{\mathrm{ts}}} = \{(w, (0, a)) : w \in C^{\perp_{\mathrm{ts}}},\ a \in \F_q\}$. A vector $(w, (0, a))$ in $(C')^{\perp_{\mathrm{ts}}} \setminus C'$ has $w \in C^{\perp_{\mathrm{ts}}} \setminus C$, so its weight is at least $d$.
+
+(iii) Let $C$ be the stabilizer and write $\pi_n$ for projection onto the $n$-th coordinate pair. If $\pi_n(C) \neq \F_q^2$, then $\pi_n(C)^{\perp} \subseteq \F_q^2$ is nonzero, and any nonzero element of it placed at coordinate $n$ gives a weight-one vector in $C^{\perp_{\mathrm{ts}}}$, contradicting $d^\perp \ge 2$. Thus $\pi_n(C) = \F_q^2$, and the shortened code $C'' := \{w|_{[n-1]} : w \in C,\ \pi_n(w) = 0\}$ is isotropic of $\F_p$-dimension $m(n - k) - 2m = m((n - 1) - (k + 1))$. Puncturing $C^{\perp_{\mathrm{ts}}}$ onto $[n-1]$ is injective (again because $d^\perp \ge 2$) and spans $P$ of dimension $m(n+k) = \dim_{\F_p} (C'')^{\perp_{\mathrm{ts}}}$, so $(C'')^{\perp_{\mathrm{ts}}} = P$ and every nonzero $v'' \in P$ satisfies $\wts(v'') \ge d^\perp - 1 = d - 1$.
+\end{proof}
+
+\subsection{Two-Block Split-LP Coordinate Partitions}
+
+For a binary or nonbinary code $C$ with a fixed reference stabilizer $g \in C$ acting as $I^{\otimes t}$ on $T = \{u+1, \dots, n\}$ ($t = n - u$) and $X^{\otimes u}$ on $U = \{1, \dots, u\}$, two partition refinements~\cite{Lai2026} are used in Table~\ref{tab:bounds-summary}:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{$H \times R_X$ system ($r_T = 2$; $r_U = 4, 5, 7$):} On $T$, operators are grouped by standard Hamming support into $r_T = 2$ states ($\{I\}$ versus non-identity). On $U$, operators are grouped by commuting-orbit classes respecting $g|_U = X^{\otimes u}$: for $q = 2$, the $r_U = 4$ single-qubit classes $\{I\}, \{X\}, \{Y\}, \{Z\}$; for $q = 3$, $r_U = 5$ classes; and for $q = 4$, $r_U = 7$ classes. Commutativity with $g$ restricts the $U$-classes via exact phase-parity relations on $C$, $C^{\perp_{\mathrm{ts}}}$, and the shadow shift.
+\item \emph{$R_X \times R_Y$ system ($r_T = 3$, $r_U = 3$):} Conditioning on the single reference operator $X_{\mathrm{ref}} := I^{\otimes t} \otimes X^{\otimes u}$, operators on $T$ use $R_X = [\{I\}, \{X\}, \{Y, Z\}]$ ($r_T = 3$, collapsing to $r_T = 2$ when $t = 1$ by Proposition~\ref{prop:high-weight-collapse}) while operators on $U$ use $R_Y = [\{I\}, \{Y\}, \{X, Z\}]$ ($r_U = 3$). Adding eight same-parity $(T, U)$ blockwise transforms (the standard MacWilliams and shadow identities together with six proper twisted pairs) captures directional asymmetry across $T$ and $U$, and exact rational Farkas branch trees (such as the $5$-leaf tree refuting Type~I $[[14, 3, 5]]_2$) enforce integer/splitting constraints on the resulting enumerators.
+\end{itemize}
+
+\subsection{Proofs of Theorem~\ref{thm:pure-q-congruence} and Proposition~\ref{prop:rational-soundness}}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pure-q-congruence}]
+Fix block $b$ of order $m_b$. Because $E_b(x)$ is real symmetric and $U_b$ is invertible over $\R$, any vector $v \in \R^{m_b}$ writes uniquely as $v = U_b w$ with $w = U_b^{-1} v \in \R^{m_b}$, whence
+\[
+v^{\mathrm{T}} E_b(x) v = w^{\mathrm{T}} \bigl(U_b^{\mathrm{T}} E_b(x) U_b\bigr) w = w^{\mathrm{T}} F_b(x) w.
+\]
+Thus $E_b(x) \succeq 0$ on $\R^{m_b}$ if and only if $F_b(x) \succeq 0$ on $\R^{m_b}$. In the Pauli Terwilliger algebra~\cite{GijswijtSchrijverTanaka2006,MunneNemecHuber2024}, every entry of $E_b(x)$ has the form $\sum_p \sqrt{c_{b,p}}\, \beta_{b,p} x_p$ where $c_{b,p} \in \Q_{>0}$ is a factorized normalization product arising from combinatorial basis norms $\binom{n-2k}{a}\cdots$. Scaling row and column $r$ by the corresponding inverse square root places $U_b \in \mathrm{GL}_{m_b}(\R)$ in diagonal-times-integer congruence form so that $F_b(x) = U_b^{\mathrm{T}} E_b(x) U_b$ has strictly rational coefficients $F_{b,i} \in \Q^{m_b \times m_b}$. Finally, if $Y_b = L_b \diag(D_b) L_b^{\mathrm{T}}$ over $\Q$ with $D_b \ge 0$, then $Y_b \succeq 0$, so $\langle Y_b, F_b(x) \rangle = \langle U_b Y_b U_b^{\mathrm{T}}, E_b(x) \rangle \ge 0$ holds automatically in $\R$ while every dual verification identity takes place inside $\Q$.
+\end{proof}
+
+\begin{proof}[Proof of Proposition~\ref{prop:rational-soundness}]
+(i) Suppose $x = (1, x_1, \dots, x_N) \in \{1\} \times \R_{\ge 0}^N$ satisfies $\sum_{i=0}^N M_{r,i} x_i = 0$ for $r \in \mathcal{E}$ and $\ge 0$ for $r \in \mathcal{I}$. Since $u_r \ge 0$ on $\mathcal{I}$,
+\[
+0 \le \sum_{r \in \mathcal{E} \cup \mathcal{I}} u_r \Biggl(\sum_{i=0}^N M_{r,i} x_i\Biggr)
+= \sum_{r} u_r M_{r,0} + \sum_{i=1}^N \Biggl(\sum_{r} u_r M_{r,i}\Biggr) x_i
+\le \sum_{r} u_r M_{r,0} < 0,
+\]
+a contradiction.
+
+(ii) Let $\ell_{b,a}$ denote the $a$-th column of $L_b \in \Q^{m_b \times m_b}$. Because $Y_b = L_b \diag(D_b) L_b^{\mathrm{T}}$ holds entrywise in $\Q \subset \R$ and $D_{b,a} \ge 0$, any $P \succeq 0$ satisfies $\langle Y_b, P \rangle = \sum_{a=1}^{m_b} D_{b,a}\, \ell_{b,a}^{\mathrm{T}} P\, \ell_{b,a} \ge 0$. For a primal-feasible $x = (1, x_1, \dots, x_N) \in \{1\} \times \R_{\ge 0}^N$, summing $\langle Y_b, F_b(x) \rangle \ge 0$ and $u_r \sum_i M_{r,i} x_i \ge 0$ gives
+\[
+0 \le \sum_b \langle Y_b, F_{b,0} \rangle + \sum_r u_r M_{r,0} + \sum_{i=1}^N \Biggl(\sum_b \langle Y_b, F_{b,i} \rangle + \sum_r u_r M_{r,i}\Biggr) x_i < 0,
+\]
+a contradiction.
+\end{proof}
+
+\section{Explicit Generators and Logical Witnesses for All Seven Promoted Codes}
+\label{app:generators}
+
+All coordinates below use zero-based indexing $j \in \{0, 1, \dots, n - 1\}$. Each matrix $G = [X \mid Z] \in \F_q^{r \times 2n}$ is extracted directly from its certified Lean~4 and JSON record and independently verified to satisfy $\F_q$-symplectic (and $\F_p$-trace-symplectic) isotropy, full rank, equality of $\F_p$-row-space span with the Lean Braun-tree generator matrix, and exact weight-$d$ logical-operator non-membership $w \in C^{\perp_{\mathrm{ts}}} \setminus C$.
+
+\subsection{Promoted Code \texorpdfstring{$[[56,35,7]]_{4}$}{[[56,35,7]]\_q=4}}\label{app:code-4-56-35-7}
+Prior \texttt{codetables.de} bounds were $[6,10]$; the promoted code is pure ($d_\perp = d = 7$) and $\F_{4}$-linear of $\F_{4}$-rank $r = 21$ ($\F_{2}$-rank $42$). In $\F_{4}$-reduced row-echelon form $G = [X \mid Z] \in \F_{4}^{21\times 112}$, the $21$ unit pivot entries occupy $X$-coordinates $\{0,1,\dots,20\}$. Each row below prints its $35$ free $X$-coordinates ($\{21,\dots,55\}$, grouped in blocks of $5$) on line~1 and all $n=56$ $Z$-coordinates ($\{0,\dots,55\}$) on line~2.
+Digit encoding over $\F_4$: $0 \leftrightarrow 0$, $1 \leftrightarrow 1$, $2 \leftrightarrow \omega$, $3 \leftrightarrow \bar{\omega}=1+\omega$ ($\omega^2+\omega+1=0$).
+\begingroup\scriptsize
+\begin{verbatim}
+01 X: 12301 22113 11302 33031 22100 03222 03210
+   Z: 32220 32132 00123 10212 21013 13330 33213 01122 22330 22333 02302 2
+02 X: 22301 12011 20130 23011 32003 02221 10303
+   Z: 12111 33211 10100 30103 23233 03300 00032 10012 03001 12332 10122 1
+03 X: 03120 01030 32103 03323 33332 12030 32332
+   Z: 22133 20323 22231 20233 01002 12111 10330 12113 23223 23121 00100 0
+04 X: 11121 01020 11231 23121 32011 31012 02201
+   Z: 31013 31020 11120 03321 10201 30220 02301 12213 31030 01230 13320 0
+05 X: 31223 22000 11100 13310 00333 22120 32201
+   Z: 10022 11202 23121 33321 20330 32123 21311 32111 03122 20130 22113 0
+06 X: 30311 30032 13202 02222 30130 13212 30003
+   Z: 30330 03321 32010 23111 02210 30311 13211 00123 02132 33123 00020 2
+07 X: 10110 11221 13113 22002 21202 22021 23232
+   Z: 03131 10212 11033 20233 33112 00011 30011 20120 10032 20132 30330 1
+08 X: 02111 30311 10133 13110 10231 10130 00001
+   Z: 11322 03020 12131 23201 21001 31330 02213 00322 00300 00230 32213 0
+09 X: 12200 33310 30331 02212 21110 20303 32133
+   Z: 20100 10330 03202 30101 02101 13313 10131 02130 00310 22330 21213 3
+10 X: 12113 33210 20011 10233 22131 20133 12022
+   Z: 22120 31112 31010 23020 21033 13033 03133 23233 31010 32210 11313 1
+11 X: 00331 12201 30032 02012 32232 03313 01303
+   Z: 23033 23212 31022 02221 10230 12320 10111 32111 00121 20031 01000 0
+12 X: 02322 02210 30120 33021 00102 22200 33021
+   Z: 33223 12301 21011 12002 33322 13311 10033 10030 22021 00003 02122 1
+13 X: 21000 11013 21311 21103 01022 02321 10032
+   Z: 31232 31301 00312 11310 10310 30132 33322 32002 21311 00201 00302 2
+14 X: 30000 02101 13022 03301 10023 11120 33310
+   Z: 21203 03122 22010 10321 01203 03301 11223 31231 31001 21300 21203 1
+15 X: 20300 03033 23223 23102 01313 33022 31311
+   Z: 10030 13301 00312 32031 00221 10010 21301 10020 33012 01223 31010 1
+16 X: 01201 21212 00033 00012 03012 13313 21322
+   Z: 30133 30210 12113 10203 12211 31121 20111 23232 21010 30233 21032 3
+17 X: 13031 00321 30030 00120 30333 02300 11202
+   Z: 12213 31130 02032 21003 13011 10313 31300 32123 03220 22002 11002 0
+18 X: 03331 30010 01230 33311 00313 32122 13012
+   Z: 00333 20220 22032 20102 20133 10003 21300 30303 01210 33102 31300 3
+19 X: 13033 20011 23102 32302 32131 00031 12333
+   Z: 30110 00201 01311 23233 03331 12330 11020 00030 22221 23210 01002 3
+20 X: 21323 32021 01213 22121 20201 32302 21311
+   Z: 21113 00110 22001 22131 30023 32001 31103 11212 03232 30100 20301 0
+21 X: 20103 00130 20202 22031 02111 01300 31333
+   Z: 30303 21313 33011 11221 20301 00030 02113 30000 32122 22323 32100 1
+\end{verbatim}
+\endgroup
+\noindent\textbf{Explicit weight-$7$ logical witness ($w \in C^{\perp_{\mathrm{ts}}} \setminus C$):} over its $7$ nonzero $(j:\ x_j, z_j) \in \{0,\dots,55\} \times \F_{4}^2$ coordinates,
+\[
+w = \big\{(1: \omega, 1),\; (7: \omega, 0),\; (9: \omega, 1),\; (16: 0, \omega),\; (23: 0, \omega),\; (29: 1, 0),\; (55: \omega, 0)\big\}.
+\]
+\noindent\textbf{Verification:} Lean~4 kernel theorem \texttt{stab\_stab\_q4\_n56\_k35\_d7\_gen\_and\_witness}\allowbreak; $\F_{4}$-projective search MITM checked $(31,300,780,\, 26,457,865)$ half-vectors, and clean-room $\F_{2}$-MITM checked $(93,902,340,\, 93,902,340)$ vectors with zero collisions below weight~$7$.
+
+\subsection{Promoted Code \texorpdfstring{$[[57,36,7]]_{4}$}{[[57,36,7]]\_q=4}}\label{app:code-4-57-36-7}
+Prior \texttt{codetables.de} bounds were $[6,10]$; the promoted code is pure ($d_\perp = d = 7$) and $\F_{4}$-linear of $\F_{4}$-rank $r = 21$ ($\F_{2}$-rank $42$). In $\F_{4}$-reduced row-echelon form $G = [X \mid Z] \in \F_{4}^{21\times 114}$, the $21$ unit pivot entries occupy $X$-coordinates $\{0,1,\dots,20\}$. Each row below prints its $36$ free $X$-coordinates ($\{21,\dots,56\}$, grouped in blocks of $5$) on line~1 and all $n=57$ $Z$-coordinates ($\{0,\dots,56\}$) on line~2.
+Digit encoding over $\F_4$: $0 \leftrightarrow 0$, $1 \leftrightarrow 1$, $2 \leftrightarrow \omega$, $3 \leftrightarrow \bar{\omega}=1+\omega$ ($\omega^2+\omega+1=0$).
+\begingroup\scriptsize
+\begin{verbatim}
+01 X: 12002 21033 02200 20001 10332 12021 20123 3
+   Z: 33002 21320 00000 33313 02210 21301 31213 12302 20300 20212 00131 22
+02 X: 00133 10033 00332 01323 03203 03033 23100 0
+   Z: 22113 11110 21011 23033 00031 02102 03300 13113 22233 22012 10000 22
+03 X: 13003 02320 11302 32231 32122 10002 10312 0
+   Z: 33301 13030 21301 01331 13211 00023 33332 10012 21023 30101 01300 12
+04 X: 33233 30033 11313 32023 10113 30102 23301 2
+   Z: 12011 23322 22110 10111 00100 12302 02203 30123 12020 12210 01003 21
+05 X: 12110 30322 10310 30020 20220 11203 20121 3
+   Z: 32010 31002 33131 12333 23123 13210 03313 13032 21300 10300 13133 33
+06 X: 13330 31012 01332 23300 01003 23320 21222 3
+   Z: 12301 22013 33122 11322 02122 22011 12122 00310 13023 20010 21002 33
+07 X: 31332 10112 31232 31103 33133 13020 02100 1
+   Z: 30202 00010 12101 30210 33003 02012 12133 31111 02021 33003 30120 32
+08 X: 02333 32122 32120 30211 13333 00320 22031 1
+   Z: 21020 10030 21100 01111 31233 23131 03313 00222 11323 12133 10220 00
+09 X: 01031 23211 21031 03323 20023 22231 02013 3
+   Z: 30211 31020 22000 11012 13010 21010 23230 11332 03220 33301 23231 22
+10 X: 23322 21320 33020 01003 11131 12021 13010 2
+   Z: 03123 01301 21231 22123 23113 12032 11112 01013 13131 10020 11202 31
+11 X: 11222 32331 11112 20020 11333 20322 23233 1
+   Z: 03320 00132 03200 03033 31033 13200 02033 23131 12333 12201 22333 02
+12 X: 03331 03220 03113 10122 20130 10000 02221 0
+   Z: 03230 00323 21100 10012 11100 33233 02222 12202 01022 10223 00313 22
+13 X: 23330 13203 10010 13323 31021 23310 23333 3
+   Z: 13322 20320 03133 20012 30103 21030 00133 10020 32301 32301 20112 11
+14 X: 32133 10212 30021 00332 22013 32013 02001 2
+   Z: 33230 20322 23022 12110 13032 33313 13020 11311 00221 02032 21103 20
+15 X: 11013 31333 21020 32031 13332 21301 11201 0
+   Z: 32011 10300 02122 10331 01030 12312 11220 03032 10031 02212 31322 31
+16 X: 03003 11330 22221 22002 02303 22231 30202 0
+   Z: 11313 02113 00010 21203 21231 03123 10112 10311 32332 13100 01202 33
+17 X: 21031 12023 23031 01111 03300 02312 11302 0
+   Z: 21012 01020 02133 32323 32112 12222 11011 23220 31320 30332 01330 21
+18 X: 00303 22023 00230 12111 00231 21330 33311 0
+   Z: 11231 30303 31130 33101 20001 02203 11332 21313 23011 23003 31223 11
+19 X: 30320 13232 32110 02101 33211 23231 31300 0
+   Z: 22203 33223 10233 21010 22133 30101 13210 12111 30130 00121 23213 00
+20 X: 23322 21231 03111 11120 23221 21222 32012 0
+   Z: 31021 11312 31220 02103 11220 21132 11221 01133 11101 02213 30110 10
+21 X: 22030 02300 10133 33121 32001 22232 30311 1
+   Z: 21130 31222 30303 13320 33012 21101 30133 13002 00011 11120 31222 02
+\end{verbatim}
+\endgroup
+\noindent\textbf{Explicit weight-$7$ logical witness ($w \in C^{\perp_{\mathrm{ts}}} \setminus C$):} over its $7$ nonzero $(j:\ x_j, z_j) \in \{0,\dots,56\} \times \F_{4}^2$ coordinates,
+\[
+w = \big\{(3: \bar{\omega}, 0),\; (32: \bar{\omega}, 0),\; (37: \omega, \omega),\; (42: 1, \omega),\; (48: 0, 1),\; (49: 0, \omega),\; (53: 1, \bar{\omega})\big\}.
+\]
+\noindent\textbf{Verification:} Lean~4 kernel theorem \texttt{stab\_stab\_q4\_n57\_k36\_d7\_gen\_and\_witness}\allowbreak; $\F_{4}$-projective search MITM checked $(33,037,485,\, 28,012,095)$ half-vectors, and clean-room $\F_{2}$-MITM checked $(99,112,455,\, 99,112,455)$ vectors with zero collisions below weight~$7$.
+
+\subsection{Promoted Code \texorpdfstring{$[[58,37,7]]_{4}$}{[[58,37,7]]\_q=4}}\label{app:code-4-58-37-7}
+Prior \texttt{codetables.de} bounds were $[6,10]$; the promoted code is pure ($d_\perp = d = 7$) and $\F_{4}$-linear of $\F_{4}$-rank $r = 21$ ($\F_{2}$-rank $42$). In $\F_{4}$-reduced row-echelon form $G = [X \mid Z] \in \F_{4}^{21\times 116}$, the $21$ unit pivot entries occupy $X$-coordinates $\{0,1,\dots,19,22\}$. Each row below prints its $37$ free $X$-coordinates ($\{20,21,23,\dots,57\}$, grouped in blocks of $5$) on line~1 and all $n=58$ $Z$-coordinates ($\{0,\dots,57\}$) on line~2.
+Digit encoding over $\F_4$: $0 \leftrightarrow 0$, $1 \leftrightarrow 1$, $2 \leftrightarrow \omega$, $3 \leftrightarrow \bar{\omega}=1+\omega$ ($\omega^2+\omega+1=0$).
+\begingroup\scriptsize
+\begin{verbatim}
+01 X: 30100 13032 12322 33031 21301 12310 31021 31
+   Z: 10033 10131 12311 01013 12033 02100 10202 33022 02021 02231 02020 111
+02 X: 00003 22233 32101 13231 03212 21221 01333 03
+   Z: 10312 20021 22212 10003 12023 31213 23021 21033 10223 01130 30120 233
+03 X: 11001 13102 00033 33203 00302 02132 33021 02
+   Z: 13131 10123 10202 33123 33312 23300 02212 32310 12100 30132 01012 230
+04 X: 10202 00221 12012 12101 03033 20120 33320 10
+   Z: 31213 13120 02130 31113 22301 31212 11021 33010 11001 33031 23011 300
+05 X: 01113 30113 20333 20133 33021 31230 31122 32
+   Z: 20213 02121 22230 01212 02132 33013 20033 02310 22322 11002 32301 011
+06 X: 02010 20131 00013 22013 22311 13020 00101 13
+   Z: 31232 12330 30312 01130 32123 03023 11112 03122 21203 33230 22212 111
+07 X: 30331 00020 03010 10033 03102 02232 10103 00
+   Z: 23001 11102 32232 00010 02013 12120 20313 33111 31213 23132 10222 012
+08 X: 10222 10012 00303 33211 20323 21303 32021 32
+   Z: 31000 12201 13302 12300 32210 31220 00022 01221 12002 21211 20012 212
+09 X: 20023 22203 11323 33222 12001 30320 03102 00
+   Z: 03330 23133 33001 00002 03330 03230 32333 33011 20221 21100 10213 300
+10 X: 32323 11231 20232 21000 33311 03023 00232 20
+   Z: 12313 22212 33100 13330 32321 01313 33011 32131 30000 00130 32032 320
+11 X: 10133 30002 01210 10301 20032 03203 32312 20
+   Z: 22300 03312 21121 03232 13333 11110 21013 33200 12001 20131 02222 212
+12 X: 21032 30132 11012 01012 13120 03033 32000 20
+   Z: 22312 20000 33303 33132 03301 30031 33211 13010 02033 13122 01332 300
+13 X: 22021 12120 03333 23300 01201 33302 22003 22
+   Z: 33310 20332 02032 00220 20100 10002 32103 31020 03221 20123 12113 310
+14 X: 21200 01102 01201 02303 22113 10312 22020 21
+   Z: 01210 21300 11113 13220 12222 01233 32302 22002 00312 10030 02333 010
+15 X: 12330 33131 22231 31333 33120 20010 30023 01
+   Z: 03322 12121 13032 13320 10113 10321 21323 11120 02002 33000 00011 322
+16 X: 31013 13231 30130 31003 03013 11302 01323 03
+   Z: 02301 10131 33301 03012 22203 13031 22031 12002 32232 02323 23321 022
+17 X: 23022 03333 32121 33323 30130 32310 03130 03
+   Z: 22120 32201 03310 32021 12102 12211 20011 32220 00021 22012 20223 231
+18 X: 10012 00220 13023 13322 30132 11102 23302 02
+   Z: 11031 02003 11003 01330 31323 12310 03320 13003 12022 32211 22312 112
+19 X: 30223 21220 13212 31102 22222 33100 33233 11
+   Z: 22321 23023 32133 13223 23211 10303 11000 02321 00100 13111 03103 011
+20 X: 20101 22131 30303 32012 21121 20201 13331 23
+   Z: 22000 01011 01332 21201 22202 22213 12313 21202 21211 23130 33120 133
+21 X: 00211 02201 32133 12311 31102 01002 13003 03
+   Z: 00331 01200 11113 02122 11222 23211 22210 20211 11200 01303 03331 332
+\end{verbatim}
+\endgroup
+\noindent\textbf{Explicit weight-$7$ logical witness ($w \in C^{\perp_{\mathrm{ts}}} \setminus C$):} over its $7$ nonzero $(j:\ x_j, z_j) \in \{0,\dots,57\} \times \F_{4}^2$ coordinates,
+\[
+w = \big\{(6: \omega, \bar{\omega}),\; (7: \omega, \omega),\; (12: \omega, 0),\; (17: \bar{\omega}, 0),\; (19: \bar{\omega}, 1),\; (48: 0, \bar{\omega}),\; (51: 0, 1)\big\}.
+\]
+\noindent\textbf{Verification:} Lean~4 kernel theorem \texttt{stab\_stab\_q4\_n58\_k37\_d7\_gen\_and\_witness}\allowbreak; $\F_{4}$-projective search MITM checked $(34,837,265,\, 29,626,025)$ half-vectors, and clean-room $\F_{2}$-MITM checked $(104,511,795,\, 104,511,795)$ vectors with zero collisions below weight~$7$.
+
+\subsection{Promoted Code \texorpdfstring{$[[57,32,8]]_{4}$}{[[57,32,8]]\_q=4}}\label{app:code-4-57-32-8}
+Prior \texttt{codetables.de} bounds were $[7,12]$; the promoted code is pure ($d_\perp = d = 8$) and $\F_{4}$-linear of $\F_{4}$-rank $r = 25$ ($\F_{2}$-rank $50$). In $\F_{4}$-reduced row-echelon form $G = [X \mid Z] \in \F_{4}^{25\times 114}$, the $25$ unit pivot entries occupy $X$-coordinates $\{0,1,\dots,24\}$. Each row below prints its $32$ free $X$-coordinates ($\{25,\dots,56\}$, grouped in blocks of $5$) on line~1 and all $n=57$ $Z$-coordinates ($\{0,\dots,56\}$) on line~2.
+Digit encoding over $\F_4$: $0 \leftrightarrow 0$, $1 \leftrightarrow 1$, $2 \leftrightarrow \omega$, $3 \leftrightarrow \bar{\omega}=1+\omega$ ($\omega^2+\omega+1=0$).
+\begingroup\scriptsize
+\begin{verbatim}
+01 X: 10321 00330 21020 01032 21301 32233 03
+   Z: 13310 10023 01203 31101 31303 12310 03121 11003 12222 31323 23110 33
+02 X: 02212 01222 30013 11133 21203 21030 12
+   Z: 00333 03121 32332 11312 11302 32132 31012 01121 13103 20321 10201 02
+03 X: 31313 11021 31021 33032 00300 31301 13
+   Z: 10302 20213 10220 10112 11333 10213 03131 30233 02321 23020 33031 12
+04 X: 11233 22010 22322 23321 21221 30322 13
+   Z: 11120 02321 31301 20001 11001 33111 12013 13130 03121 32331 22323 10
+05 X: 33011 12301 02122 02110 23301 23120 20
+   Z: 01011 21100 33003 03332 33232 20201 33013 21210 03200 23120 20133 33
+06 X: 23213 02223 31202 11111 20121 00003 00
+   Z: 23213 31012 02122 03031 10312 01203 13321 12112 01131 32133 10310 31
+07 X: 33113 12313 31332 11220 23201 13202 10
+   Z: 01030 12023 23002 33022 00111 01330 31130 02330 00100 10231 32110 02
+08 X: 11033 12332 20023 31313 02101 31310 12
+   Z: 01111 11011 20232 02332 00321 13011 11000 23033 20021 03220 30301 30
+09 X: 02222 22310 22013 01333 20202 11322 13
+   Z: 33111 21312 23230 03233 32103 21111 23222 32003 13102 12101 23231 32
+10 X: 03321 30201 02031 00332 01100 22203 20
+   Z: 12023 10021 31113 00231 00122 30331 02211 11320 12221 10101 31131 10
+11 X: 31222 11221 11330 22322 22010 31310 02
+   Z: 33312 33321 32332 30333 01300 01001 12001 31013 11323 12032 32133 22
+12 X: 03112 02123 22323 00200 20332 13301 10
+   Z: 21301 31210 03203 10102 20010 33302 33222 12330 03200 03031 20231 03
+13 X: 02123 21133 12203 03200 12223 23002 02
+   Z: 21303 32022 12022 21230 33302 03212 01331 12023 02311 00031 11110 30
+14 X: 13131 02011 11320 02212 00103 20110 31
+   Z: 32133 32001 20203 10201 30333 21310 21220 01231 30200 30122 11330 11
+15 X: 02230 13213 31011 10320 23013 12223 20
+   Z: 10233 21210 30210 33031 31332 20123 21001 11101 33120 01132 20121 32
+16 X: 03003 23200 13003 20033 22301 23122 12
+   Z: 33201 30311 21323 20333 21313 03203 10132 10033 20212 30332 32203 00
+17 X: 22030 30313 31131 13220 20103 32230 10
+   Z: 31130 03132 20312 20000 23322 23310 21203 33113 31000 32323 12210 12
+18 X: 11231 00302 23121 13333 20333 33222 02
+   Z: 33300 12211 12201 02332 22333 01300 11111 21300 13331 32232 11003 11
+19 X: 00123 30102 33301 03230 32000 33330 30
+   Z: 03120 20111 00201 23200 03230 00121 30011 32113 02000 12230 10330 01
+20 X: 12122 20001 13323 10131 13233 20223 20
+   Z: 33333 12101 12213 13011 21131 01012 02103 00133 02211 23221 33300 11
+21 X: 21212 23201 31123 22202 20003 21032 23
+   Z: 11103 12202 21331 00220 01030 23333 21002 12030 02321 03332 30231 30
+22 X: 31013 32300 20212 23102 21303 13313 22
+   Z: 10021 32231 33002 31013 02332 12303 02330 23102 32222 12321 22222 11
+23 X: 30101 30113 23000 12222 12311 00210 21
+   Z: 12321 02322 10232 10331 20133 03313 00230 03201 11032 30331 23011 20
+24 X: 23312 00321 10022 02032 31020 13121 20
+   Z: 10223 32113 21312 13132 20132 12113 20131 32022 21033 33311 01330 11
+25 X: 21300 30010 32321 22020 13233 22121 23
+   Z: 22331 21131 01022 02220 30121 10020 32332 21110 20222 01132 23333 10
+\end{verbatim}
+\endgroup
+\noindent\textbf{Explicit weight-$8$ logical witness ($w \in C^{\perp_{\mathrm{ts}}} \setminus C$):} over its $8$ nonzero $(j:\ x_j, z_j) \in \{0,\dots,56\} \times \F_{4}^2$ coordinates,
+\[
+w = \big\{(19: \bar{\omega}, 0),\; (23: \omega, 1),\; (24: \omega, \bar{\omega}),\; (27: 1, \omega),\; (30: 0, 1),\; (33: \omega, 0),\; (50: 1, 0),\; (55: \omega, \bar{\omega})\big\}.
+\]
+\noindent\textbf{Verification:} Lean~4 kernel theorem \texttt{stab\_stab\_q4\_n57\_k32\_d8\_gen\_and\_witness}\allowbreak; $\F_{4}$-projective search MITM checked $(33,037,485,\, 5,364,747,720)$ half-vectors, and clean-room $\F_{2}$-MITM checked $(99,112,455,\, 20,096,493,705)$ vectors with zero collisions below weight~$8$.
+
+\subsection{Promoted Code \texorpdfstring{$[[70,49,7]]_{5}$}{[[70,49,7]]\_q=5}}\label{app:code-5-70-49-7}
+Prior \texttt{codetables.de} bounds were $[6,11]$; the promoted code is pure ($d_\perp = d = 7$) and $\F_{5}$-linear of rank $r = 21$. In $\F_{5}$-reduced row-echelon form $G = [X \mid Z] \in \F_{5}^{21\times 140}$, the $21$ unit pivot entries occupy $X$-coordinates $\{0,1,\dots,20\}$. Each row below prints its $49$ free $X$-coordinates ($\{21,\dots,69\}$, grouped in blocks of $5$) on line~1 and all $n=70$ $Z$-coordinates ($\{0,\dots,69\}$) on line~2.
+\begingroup\scriptsize
+\begin{verbatim}
+01 X: 34040 20433 41034 21412 21441 33132 32230 01333 13331 4010
+   Z: 31233 21313 10044 32022 03012 13040 03021 12310 11002 41020 34002 30030 20133 13304
+02 X: 34424 21211 34022 01200 44103 34134 33321 11203 14203 4012
+   Z: 23442 22304 42434 20100 02113 00232 30041 20032 32144 02224 14034 43220 43130 42320
+03 X: 13030 31031 30002 32331 34114 41402 42012 01413 12030 3011
+   Z: 02114 00443 34403 14043 34001 33320 20020 01200 11340 14414 41410 13344 32433 10111
+04 X: 31420 02310 40141 24403 10132 00214 10111 14224 21232 2322
+   Z: 03144 03111 03140 02102 43111 24323 44442 44233 34102 41031 20342 23240 40302 12032
+05 X: 41004 44222 01121 31411 22342 02030 31333 14343 24113 1442
+   Z: 10042 40322 11413 13010 30414 42224 04024 03043 20430 44331 44414 24012 44211 33342
+06 X: 13113 00042 12040 24234 13120 31314 43404 20444 44021 3323
+   Z: 03031 42022 14421 11104 02042 34211 14132 13002 22134 21440 20240 41041 43003 00200
+07 X: 40413 43012 23232 01234 41310 13021 41423 11230 34302 0424
+   Z: 14144 12244 12021 04021 10442 01231 33431 44330 13022 04130 24203 31434 11433 30142
+08 X: 03400 32103 32100 10223 30111 44214 00302 21324 21132 0034
+   Z: 04122 13134 32231 41404 34102 03034 13000 31130 44313 20324 30000 03302 42042 00430
+09 X: 23301 03201 11012 44334 22120 12213 10204 01041 13413 4221
+   Z: 41412 44021 22302 41400 34133 12230 30002 42224 01000 42140 20203 00424 22202 04224
+10 X: 43424 23213 13103 32112 10141 42321 03402 10422 13340 1002
+   Z: 30011 43413 42341 32221 34300 20104 43043 14401 03204 31102 10344 03333 03013 10244
+11 X: 12344 30101 34042 32221 12144 44324 21243 33214 23201 0210
+   Z: 00122 31442 14012 32344 32402 23134 20042 02440 21232 32043 00332 22423 44014 02424
+12 X: 03131 40212 04441 12422 03142 41312 03002 20322 44040 0033
+   Z: 40222 22034 23201 03433 20021 00313 10012 20014 00340 43300 23421 14402 00003 13421
+13 X: 13421 33002 33012 00221 22444 22021 40342 02114 01040 1001
+   Z: 20102 13324 02100 10341 32113 12413 02400 22100 34240 03030 23400 33043 02103 31301
+14 X: 11014 41413 24334 11132 40340 33013 12143 24304 00014 2223
+   Z: 23423 11212 40144 40113 42244 30004 33022 02410 13121 41330 23040 40444 20013 13030
+15 X: 14020 04120 42013 23103 13042 24041 21122 43302 43001 2434
+   Z: 23201 44131 43300 23304 11040 12404 21342 33314 41314 44003 31013 10044 24204 42233
+16 X: 01103 21430 24330 20044 40001 23344 10134 30201 12332 2234
+   Z: 23101 42343 10100 01123 34314 10033 44344 14330 20434 20331 03030 44332 34444 44122
+17 X: 01424 30232 21331 11414 04013 00004 44102 00202 03320 1400
+   Z: 43322 30221 40203 21222 03200 32232 10032 21241 20300 03130 41301 03342 22103 42200
+18 X: 01100 43443 12242 00414 22232 04421 44323 14424 34020 2101
+   Z: 21322 13004 11133 41121 22224 13143 10014 40032 20221 31430 10323 10322 24142 31034
+19 X: 44003 20011 22213 02404 43433 00434 01303 14002 22133 3321
+   Z: 12341 20434 30422 01344 41242 24121 24332 32024 10331 24122 04414 12012 42334 01400
+20 X: 11021 30303 32320 42013 20444 02011 31211 23411 03432 2424
+   Z: 02142 14032 11040 42200 01203 01443 34402 13040 43333 34044 02444 03030 44044 41111
+21 X: 33134 14142 21000 14312 24320 14340 44100 20341 41301 2132
+   Z: 00230 20033 00440 03311 13100 41302 10300 11440 30433 23114 14411 43144 03324 22440
+\end{verbatim}
+\endgroup
+\noindent\textbf{Explicit weight-$7$ logical witness ($w \in C^{\perp_{\mathrm{ts}}} \setminus C$):} over its $7$ nonzero $(j:\ x_j, z_j) \in \{0,\dots,69\} \times \F_{5}^2$ coordinates,
+\[
+w = \big\{(10: 4, 3),\; (21: 4, 0),\; (29: 0, 1),\; (33: 4, 4),\; (36: 2, 4),\; (46: 2, 0),\; (50: 3, 4)\big\}.
+\]
+\noindent\textbf{Verification:} Lean~4 kernel theorem \texttt{stab\_stab\_q5\_n70\_k49\_d7\_gen\_and\_witness}\allowbreak; $\F_{5}$-projective search MITM checked $(189,529,620,\, 165,878,466)$ half-vectors, and clean-room $\F_{5}$-MITM checked $(189,529,620,\, 189,529,620)$ vectors with zero collisions below weight~$7$.
+
+\subsection{Promoted Code \texorpdfstring{$[[73,52,7]]_{5}$}{[[73,52,7]]\_q=5}}\label{app:code-5-73-52-7}
+Prior \texttt{codetables.de} bounds were $[6,11]$; the promoted code is pure ($d_\perp = d = 7$) and $\F_{5}$-linear of rank $r = 21$. In $\F_{5}$-reduced row-echelon form $G = [X \mid Z] \in \F_{5}^{21\times 146}$, the $21$ unit pivot entries occupy $X$-coordinates $\{0,1,\dots,20\}$. Each row below prints its $52$ free $X$-coordinates ($\{21,\dots,72\}$, grouped in blocks of $5$) on line~1 and all $n=73$ $Z$-coordinates ($\{0,\dots,72\}$) on line~2.
+\begingroup\scriptsize
+\begin{verbatim}
+01 X: 12302 40134 40012 00113 21030 13433 34243 22212 20123 11020 32
+   Z: 23020 42014 30113 21312 41114 22432 42200 10112 12434 12044 33303 20141 31123 01044 130
+02 X: 33203 03324 21344 42114 01201 32302 42041 13202 43242 31440 14
+   Z: 12321 11313 10213 22314 23002 20003 31121 21402 01430 13142 44341 12142 44104 41131 003
+03 X: 22124 41101 04323 11143 10230 12223 13033 23432 31124 34133 41
+   Z: 22041 42240 33313 44240 02400 10112 40040 31130 32440 14421 10244 23300 24302 13101 302
+04 X: 20303 00003 32421 14314 02104 13124 44101 00202 32133 44034 34
+   Z: 14103 34344 11020 42001 32341 40231 00333 00404 10434 43342 21044 02233 14304 00301 323
+05 X: 10230 20144 14131 13443 32402 34103 12231 43342 32112 31442 00
+   Z: 13043 04230 00141 33340 04430 03403 01312 44014 13433 13202 41322 10200 30223 44304 032
+06 X: 04010 00120 24313 02244 31202 44210 01011 41044 21321 12332 22
+   Z: 20033 43021 20332 04402 21422 11110 32311 02044 00112 12441 01410 44224 40231 43322 100
+07 X: 00400 11332 23023 02214 00341 24301 00304 20124 03244 01132 42
+   Z: 31430 13440 13314 01011 24414 43402 04300 34313 14202 32021 14202 10201 20023 43343 131
+08 X: 33343 11342 13232 11304 42212 01244 31413 02141 11244 40331 24
+   Z: 10223 32032 41410 13143 23030 21030 04211 23203 31400 10431 44102 24324 00213 12404 243
+09 X: 22003 31404 32132 31241 34300 43110 40014 34434 44421 34420 33
+   Z: 11232 44322 32030 01210 01200 02414 31302 24214 42413 04211 20034 43244 34443 30420 323
+10 X: 34430 44202 33223 20320 44342 42423 34214 01423 41433 13000 01
+   Z: 02344 40101 33231 40031 42131 10022 30323 44004 13213 41343 42344 23340 04101 40143 232
+11 X: 31234 41242 22030 22133 34241 21331 13401 01240 14420 30302 10
+   Z: 00342 42340 33021 40344 40340 43004 23413 22440 42412 44134 42232 10131 32302 04430 032
+12 X: 12244 23322 40310 00340 00431 43114 13311 32441 30020 31010 44
+   Z: 03112 24130 10230 21041 43220 11314 21344 10011 01402 42300 44121 12441 44224 33000 344
+13 X: 31313 21412 20302 31112 31340 42433 03031 20203 34224 41343 01
+   Z: 01340 00424 10131 21122 13322 32001 00320 12322 10423 21003 44224 03121 41342 42020 021
+14 X: 34124 12212 20413 02312 00422 03230 11242 22223 01433 31120 41
+   Z: 12041 20103 44432 42312 33223 02102 22434 32404 04231 33104 21244 20311 23412 31120 414
+15 X: 24021 31110 04240 31023 12143 22432 11413 03312 31123 34223 14
+   Z: 34002 43222 31330 03123 24111 12033 40213 44413 14413 12103 32032 44130 14044 23314 312
+16 X: 13410 14214 42234 31232 23103 24134 03202 21334 30314 02440 24
+   Z: 12230 41234 41120 41440 23013 13100 42032 41242 21104 13202 11210 40243 14004 10004 402
+17 X: 03401 22402 32411 30413 01332 01303 42423 11340 22131 24011 33
+   Z: 02331 20121 21432 33032 40342 04441 12122 24100 20001 01144 41310 43310 34302 02023 012
+18 X: 13413 44143 42030 33004 32123 03322 32001 32244 23302 22343 40
+   Z: 24411 23142 21213 21443 12142 33010 04201 00310 22243 43142 42313 31424 31210 44121 040
+19 X: 03333 34411 23222 13341 04213 20320 22413 44310 03440 03104 20
+   Z: 12124 02304 43140 22103 12333 33443 40330 20000 14433 33403 20224 31024 11444 40330 224
+20 X: 00442 32020 14024 40213 12111 24213 14221 34322 40433 42102 22
+   Z: 00124 43440 30034 24423 03102 01230 11123 40420 02113 04234 41422 43442 43241 41224 102
+21 X: 11144 33203 10203 44313 40423 42132 33301 42024 32111 03223 33
+   Z: 04114 24003 12343 31130 11400 44343 02343 32032 34104 33024 44344 04303 22241 01314 344
+\end{verbatim}
+\endgroup
+\noindent\textbf{Explicit weight-$7$ logical witness ($w \in C^{\perp_{\mathrm{ts}}} \setminus C$):} over its $7$ nonzero $(j:\ x_j, z_j) \in \{0,\dots,72\} \times \F_{5}^2$ coordinates,
+\[
+w = \big\{(31: 4, 2),\; (35: 0, 1),\; (48: 2, 0),\; (51: 1, 2),\; (64: 4, 1),\; (65: 2, 0),\; (69: 2, 3)\big\}.
+\]
+\noindent\textbf{Verification:} Lean~4 kernel theorem \texttt{stab\_stab\_q5\_n73\_k52\_d7\_gen\_and\_witness}\allowbreak; $\F_{5}$-projective search MITM checked $(215,328,246,\, 189,529,620)$ half-vectors, and clean-room $\F_{5}$-MITM checked $(215,328,246,\, 215,328,246)$ vectors with zero collisions below weight~$7$.
+
+\subsection{Promoted Code \texorpdfstring{$[[76,55,7]]_{5}$}{[[76,55,7]]\_q=5}}\label{app:code-5-76-55-7}
+Prior \texttt{codetables.de} bounds were $[6,11]$; the promoted code is pure ($d_\perp = d = 7$) and $\F_{5}$-linear of rank $r = 21$. In $\F_{5}$-reduced row-echelon form $G = [X \mid Z] \in \F_{5}^{21\times 152}$, the $21$ unit pivot entries occupy $X$-coordinates $\{0,1,\dots,20\}$. Each row below prints its $55$ free $X$-coordinates ($\{21,\dots,75\}$, grouped in blocks of $5$) on line~1 and all $n=76$ $Z$-coordinates ($\{0,\dots,75\}$) on line~2.
+\begingroup\scriptsize
+\begin{verbatim}
+01 X: 32302 13013 21143 12224 42202 24122 02021 11211 31001 13222 41121
+   Z: 21244 13103 04201 23021 11044 10023 03013 22321 11223 04000 32011 34411 30321 21142 23300 0
+02 X: 10203 30144 21103 23342 42301 33114 12400 42112 14033 20031 00104
+   Z: 12004 44104 32023 01241 03422 43141 41113 44420 04132 32242 14323 30121 44232 20124 02421 3
+03 X: 34043 03020 11003 32404 11201 23011 00312 33331 43313 14332 23323
+   Z: 14032 20332 01042 04402 33142 13240 32222 41441 13314 33322 24332 42211 32102 03032 21423 0
+04 X: 24043 01011 33111 34244 14431 24301 14131 10210 44003 14243 01420
+   Z: 12043 10333 12204 23134 33403 33222 10204 11443 10303 43020 10320 24414 00333 33442 02412 2
+05 X: 24240 03142 30241 22430 44002 04204 21324 13334 21310 22231 44002
+   Z: 04112 40234 32343 12420 24204 24304 11413 20334 44320 43023 03223 44143 24443 43302 43040 2
+06 X: 33132 10134 03032 03044 42320 31313 23101 24121 21314 30330 02002
+   Z: 00421 24411 42103 12313 04401 44142 13112 10402 20102 34414 21244 41444 00000 21444 13010 4
+07 X: 12200 04342 40101 42132 41434 34243 22033 11414 11342 44324 20230
+   Z: 44011 31133 42120 22133 33234 34303 44241 40203 10022 02100 42410 40044 03240 04033 23333 3
+08 X: 02042 20433 20301 34323 34000 42222 22330 20223 30020 20414 34214
+   Z: 40133 00314 13223 21243 10310 40124 14341 34123 44420 14210 32243 20203 04030 04003 02121 0
+09 X: 14144 31420 42000 42014 22424 34220 14310 03130 12442 31313 14430
+   Z: 33122 31041 22330 22241 41144 13342 03023 13433 43413 02302 43302 00031 32144 02424 22233 1
+10 X: 03010 24141 01242 21303 10124 22444 34132 30030 30302 22324 01234
+   Z: 04302 44324 32034 21411 02302 30112 44231 42414 21223 01300 24110 10432 00014 42224 22031 3
+11 X: 24331 33332 03243 01401 32001 30320 21014 00242 34314 40132 00102
+   Z: 33432 23330 42202 30024 24433 00332 20332 34420 44444 23141 13222 02020 11120 40422 04131 4
+12 X: 01104 41311 34104 04411 11101 01310 34142 33204 21233 43344 22424
+   Z: 33034 01014 00201 02204 23101 44044 04310 23200 24332 11322 14440 20220 23044 34334 42024 1
+13 X: 11121 44342 31304 22440 24341 21003 30330 31121 22130 01213 04100
+   Z: 42423 14441 40002 31414 43420 42410 22030 42141 13302 40123 20112 10000 41114 42034 31412 2
+14 X: 14424 43400 42002 21224 11424 04233 30304 23113 42201 21431 00441
+   Z: 03114 03141 42130 23304 10232 20212 14120 34422 30122 11010 42333 43220 22110 12421 03141 4
+15 X: 33340 44330 21302 11240 24023 14040 10044 43223 44041 44212 23042
+   Z: 21433 10021 02131 31020 30422 42031 14130 01012 03403 10234 10421 31042 04004 00300 44223 1
+16 X: 32121 04211 22140 42332 10031 14401 23114 43110 04220 43433 31432
+   Z: 34213 44312 34412 44032 30032 12210 34431 40404 31040 01220 12020 32224 23023 21134 20214 2
+17 X: 32422 33414 34213 11202 10210 23104 13323 41302 03344 42400 44232
+   Z: 11004 02100 01141 12010 34141 02403 12431 30124 41434 20420 13234 01240 04122 10032 14201 3
+18 X: 32442 30010 23232 21320 10131 40130 43122 43230 02220 04044 00100
+   Z: 01343 44123 01324 01201 02330 02344 33143 01310 22334 43004 31023 40423 22020 03040 41201 2
+19 X: 11130 43231 43120 21424 30240 11100 44333 11031 22421 13242 24311
+   Z: 21042 04310 30000 21103 22033 04412 40041 01301 23330 10230 44012 33400 03412 14244 41033 0
+20 X: 42430 01404 30033 22204 33104 30144 04243 41130 33301 03304 20042
+   Z: 01223 13321 40201 13124 31113 02033 03313 13212 23200 02001 11343 04441 33312 11434 43430 1
+21 X: 40423 21341 11130 00403 41442 23024 10420 14231 01340 43311 23012
+   Z: 10403 01313 33000 40121 32313 34333 20430 01133 00421 14412 10420 23243 03202 14132 22201 0
+\end{verbatim}
+\endgroup
+\noindent\textbf{Explicit weight-$7$ logical witness ($w \in C^{\perp_{\mathrm{ts}}} \setminus C$):} over its $7$ nonzero $(j:\ x_j, z_j) \in \{0,\dots,75\} \times \F_{5}^2$ coordinates,
+\[
+w = \big\{(0: 2, 3),\; (14: 3, 1),\; (33: 1, 3),\; (38: 3, 0),\; (57: 2, 4),\; (65: 3, 2),\; (74: 1, 3)\big\}.
+\]
+\noindent\textbf{Verification:} Lean~4 kernel theorem \texttt{stab\_stab\_q5\_n76\_k55\_d7\_gen\_and\_witness}\allowbreak; $\F_{5}$-projective search MITM checked $(243,367,656,\, 215,328,246)$ half-vectors, and clean-room $\F_{5}$-MITM checked $(243,367,656,\, 243,367,656)$ vectors with zero collisions below weight~$7$.
+
+
+\section{Upper-Bound Benchmarks, Open Targets, Focused Misses, and Reconciliation Data}
+\label{app:bounds}
+
+\subsection{Calibration Benchmarks and Open-Target Behavior}
+
+Table~\ref{tab:app-bounds-detail} documents the full parameter breakdown for the $13$ rational bound-hierarchy calibration benchmarks and the primary open-target runs across LP, MILP, $T_1$, sparse $T_2$, nonbinary GST, and non-additive CWS search. On the non-additive side, our Cayley graph solver reproduced known benchmarks $((5, 6, 2))_2$, $((9, 12, 3))_2$, and $((10, 24, 3))_2$ (all certified by Theorem~\ref{thm:cws-kl} in \texttt{QecCert.Audit.Benchmarks}) and reached sizes $((11, 32, 3))_2$ (target $33$), $((12, 16, 4))_2$ (target $17$), and $((13, 17, 4))_2$ (target $21$) without surpassing existing records.
+
+\begin{table}[htbp]
+\centering
+\caption{Detailed exact-rational calibration benchmarks and open-target status in the upper-bound hierarchy.}
+\label{tab:app-bounds-detail}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{7.6cm}@{}}
+\toprule
+Problem & Variant / Conditioning & Certificate Size / Objective / Status \\
+\midrule
+$[[7, 1, 4]]_2$   & MacWilliams shadow LP             & Exact $\Q$-Farkas ($5$ rows) \\
+$((7, 1, 4))_2$   & Munn\'{e}--Huber pure SDP         & Exact $\Q$-$LDL^{\mathrm{T}}$ ($20$ blks), $\alpha = 326992125/8589934592$ \\
+$[[17, 6, 5]]_2$  & Munn\'{e}--Huber general SDP      & Exact $\Q$-$LDL^{\mathrm{T}}$ ($90$ blks), $\alpha = 47776786939904$ \\
+$[[14, 3, 5]]_2$  & Type~II $H\times R_X$ ($u=2,4$)   & Exact $\Q$-Farkas ($46$ rows at $u=2$; $82$ rows at $u=4$) \\
+$[[14, 3, 5]]_2$  & Type~II pure $T_1$ SDP            & Exact $\Q$-$LDL^{\mathrm{T}}$ ($124$ blks), $\alpha \approx 4.72 \times 10^{-4}$ \\
+$[[14, 3, 5]]_2$  & Type~I $T_1$ ($c_5, c_{11}, c_{21}$) & Exact $\Q$-$LDL^{\mathrm{T}}$ ($127$--$128$ blks), $\alpha \in [0.056, 0.514]$ \\
+$[[14, 3, 5]]_2$  & Type~I $R_X\times R_Y$ ($u=4$, $c_0$) & Exact $\Q$-Farkas $5$-leaf branch tree \\
+$[[11, 3, 5]]_3$  & Nonbinary $H\times R_X$ ($u=8$)   & Exact $\Q$-Farkas ($280$ rows) \\
+$[[11, 5, 4]]_3$  & Nonbinary $H\times R_X$ ($u=9$)   & Exact $\Q$-Farkas ($172$ rows) \\
+$[[5, 2, 3]]_3$   & Nonbinary GST $q=3$ SDP           & Exact $\Q$-$LDL^{\mathrm{T}}$ ($24$ blks), $\alpha \approx 5.123 \times 10^4$ \\
+\midrule
+$[[16, 5, 5]]_2$  & $H\times R_X$ ($u=2,4$) + MILP + $T_1$ + $T_2$ & $95 \to 66 \to 27$ spectra; $T_1$ feasible ($|\alpha^*| \in [8.63\times 10^{-6}, 1.32\times 10^{-2}]$) \\
+$[[17, 3, 6]]_2$  & Shadow LP + MILP + $T_1$ + $T_2$  & $7$ Type~I spectra survive; $T_1$ feasible ($|\alpha^*| \in [3.54\times 10^{-4}, 1.09\times 10^{-1}]$) \\
+$[[23, 1, 9]]_2$  & Type~II~\eqref{eq:A23} $T_1$/$T_2$/MILP & $T_1$-feasible, $T_2$ 5000-iter inaccurate, MILP $u\in\{10,12,22\}$ timeout \\
+$[[24, 0, 10]]_2$ & Type~II~\eqref{eq:A24} $T_1$/$T_2$/MILP & $T_1$-feasible, $T_2$ 5000-iter inaccurate, MILP $u=24$ branch feasible \\
+$[[10,2,5]]_4$, $[[11,2,5]]_3$, $[[14,0,7]]_3$ & Nonbinary $H\times R_X$ / GST & Primal-feasible or $45\text{ s}$ timeout \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Focused High-\texorpdfstring{$R$}{R} Constructive Non-Hits}
+
+To test whether deeper search budgets overcome the $R > 65$ barrier, five representative targets well above threshold were allocated dedicated multi-threaded Basis-Rotation Weighted-Tabu retries: $[[56, 36, 7]]_4$ ($s = 2$, $60$ trials, $325.25\text{ s}$, $\mu_{\mathrm{proj}} = 113.01$, $R = +378.03$, $M_0 \approx 1.83 \times 10^3$), $[[56, 33, 8]]_4$ ($s = 3$, $10/24$ trials before $600\text{ s}$ timeout, $R = +689.87$, $M_0 \approx 1.20 \times 10^4$), $[[43, 22, 7]]_3$ ($s \in \{2, 3\}$, $900$ total trials, $143.84\text{ s}$, $R = +187.77$), $[[22, 7, 7]]_7$ ($s \in \{2, 3\}$, $200$ total trials, $R = +209.91$), and $[[48, 13, 9]]_2$ ($s = 3$, $450$ trials, $292.12\text{ s}$, $R = +126.03$). None yielded a valid hitting set, reinforcing the sharpness of the $R \le 65$ phase boundary.
+
+\subsection{Reconciled Huber--Grassl \texorpdfstring{$q = 5$}{q=5} QMDS Shadow Bounds}
+
+Table~\ref{tab:hg-q5-lean} records the six $q = 5$ QMDS nonexistence results of Huber and Grassl~\cite{HuberGrassl2020} reconciled in \texttt{QecCert.Audit.HuberGrasslQ5} with exact rational shadow-LP certificates.
+
+\begin{table}[htbp]
+\centering
+\caption{Six Huber--Grassl~\cite{HuberGrassl2020} $q = 5$ QMDS shadow refutations kernel-verified in Lean~4.16.0.}
+\label{tab:hg-q5-lean}
+\footnotesize
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Parameters & Purity Flag & Multipliers & Lean Audit Theorem & Underlying Law \\
+\midrule
+$[[27, 1, 14]]_5$ & \texttt{false} & $42$ & \texttt{qlp\_q5\_n27\_k1\_d14\_infeasible\_all} & Huber--Grassl~\cite{HuberGrassl2020} \\
+$[[28, 0, 15]]_5$ & \texttt{true}  & $58$ & \texttt{qlp\_q5\_n28\_k0\_d15\_infeasible\_all} & Huber--Grassl~\cite{HuberGrassl2020} \\
+$[[31, 1, 16]]_5$ & \texttt{false} & $48$ & \texttt{qlp\_q5\_n31\_k1\_d16\_infeasible\_all} & Huber--Grassl~\cite{HuberGrassl2020} \\
+$[[32, 0, 17]]_5$ & \texttt{true}  & $66$ & \texttt{qlp\_q5\_n32\_k0\_d17\_infeasible\_all} & Huber--Grassl~\cite{HuberGrassl2020} \\
+$[[35, 1, 18]]_5$ & \texttt{false} & $54$ & \texttt{qlp\_q5\_n35\_k1\_d18\_infeasible\_all} & Huber--Grassl~\cite{HuberGrassl2020} \\
+$[[36, 0, 19]]_5$ & \texttt{true}  & $74$ & \texttt{qlp\_q5\_n36\_k0\_d19\_infeasible\_all} & Huber--Grassl~\cite{HuberGrassl2020} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\section{Summary of the 2024--2026 Literature Priority Audit}
+\label{app:literature}
+
+To guarantee that none of our promoted constructive codes or upper-bound analyses duplicates recent literature, we systematically indexed $192$ quantum error-correction preprints posted on the arXiv between January~2024 and December~2026, retrieving and scanning $191$ full PDFs together with one HTML paper source~\cite{Romeiro2026}. Major classes checked for exact parameter overlap include:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+\item \emph{Binary random Clifford expurgation:} Girard~\cite{Girard2026} improves $1{,}873$ binary entries ($n \ge 53$, $q = 2$ only), disjoint from our $q \in \{4, 5\}$ records.
+\item \emph{Structured algebraic and quasi-twisted constructions:} Nearly self-orthogonal quasi-twisted~\cite{Ezerman2024}, constacyclic~\cite{Dastbasteh2024}, scalar/matrix quasi-twisted~\cite{BagDinhPanario2024}, matrix-product $\tau$-OD~\cite{CaoZhou2026}, prescribed automorphism group constructions~\cite{Dzoba2026}, direct-product group algebras~\cite{Grassl2024DirectProduct}, cyclic/negacyclic~\cite{ChenWu2024}, $\F_4$ quasi-cyclic ancestor lifting~\cite{Lu2026}, and asymmetric subfield-metric codes~\cite{Galindo2026}. Exact parameter matching across all extracted tables confirmed zero occurrences of $[[56, 35, 7]]_4$, $[[57, 36, 7]]_4$, $[[58, 37, 7]]_4$, $[[57, 32, 8]]_4$, $[[70, 49, 7]]_5$, $[[73, 52, 7]]_5$, or $[[76, 55, 7]]_5$.
+\item \emph{Finite-length converse bounds and distance algorithms:} Binary Terwilliger SDPs~\cite{MunneNemecHuber2024,MunneHuber2026}, twisted split-enumerator LP and MILP bounds~\cite{Lai2026}, even-characteristic and prime QMDS limits~\cite{Ball2024Even,Ball2026Prime}, spectral bounds~\cite{ZhangChen2026}, and quantum minimum-distance algorithms~\cite{HernandoQuintanaGrassl2024}.
+\end{itemize}
+
+\section{Lean~4.16.0 Formalization Inventory (\texttt{QecCert})}
+\label{app:lean}
+
+Table~\ref{tab:lean-inventory} lists every module of the standalone Lean~4.16.0 library \texttt{QecCert} together with its line count, theorem/lemma declaration count, and verified scope.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete file and declaration inventory of \texttt{QecCert} (Lean~v4.16.0, zero external libraries, zero \texttt{sorry}, zero \texttt{native\_decide}).}
+\label{tab:lean-inventory}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.85cm}rr>{\raggedright\arraybackslash}p{7.0cm}@{}}
+\toprule
+Module & Lines & Thms & Verified Content \\
+\midrule
+\texttt{QecCert.Symplectic}              & $1{,}583$ & $82$ & $\F_2$/$\F_p$/$\F_4$ arithmetic, trace-symplectic form, weight parity \\
+\texttt{QecCert.Propagation}             & $2{,}094$ & $55$ & Prop.~\ref{prop:propagation}, Thm.~\ref{thm:shortening-24-23}, shadow LP rules \\
+\texttt{QecCert.FarkasAndLDLT}           & $1{,}537$ & $67$ & Prop.~\ref{prop:rational-soundness}, rational Farkas \& $LDL^{\mathrm{T}}$ soundness \\
+\texttt{QecCert.Reflection.Core}         & $538$     & $28$ & Braun-tree lookup \& fast kernel reflection primitives \\
+\texttt{QecCert.Reflection.Farkas}       & $349$     & $13$ & Kernel checker for rational Farkas duals \\
+\texttt{QecCert.Reflection.LDLT}         & $199$     & $4$  & Kernel checker for exact rational $LDL^{\mathrm{T}}$ factors \\
+\texttt{QecCert.Reflection.GeneralFarkasAndSDP} & $647$ & $14$ & Kernel checker for general rational SDPs \& MILP branch trees \\
+\texttt{QecCert.Reflection.Stabilizer}   & $470$     & $13$ & Kernel isotropy, $\F_p$-RREF rank, and weight-$d$ witness checker \\
+\texttt{QecCert.Reflection.StabilizerDistance} & $314$ & $14$ & Kernel exhaustive distance checker (small length purity) \\
+\texttt{QecCert.Reflection.CWS}          & $668$     & $17$ & Thm.~\ref{thm:cws-kl} kernel checker (Cayley independence + hyperplane) \\
+\texttt{QecCert.Audit} (root)            & $10$      & $0$  & Top-level audit aggregator \\
+\midrule
+\texttt{Audit.Benchmarks}                & $547$     & $63$ & $3$ CWS calibrations ($((5,6,2))_2,((9,12,3))_2,((10,24,3))_2$) + $5$ stabilizer benchmarks \\
+\texttt{Audit.HuberGrasslQ5}             & $419$     & $82$ & $6$ reconciled $q=5$ QMDS shadow refutations (Table~\ref{tab:hg-q5-lean}) \\
+\texttt{Audit.Stab\_stab\_q4\_n56\_k35\_d7} & $238$   & $26$ & Promoted $[[56, 35, 7]]_4$ generator isotropy, rank, \& witness \\
+\texttt{Audit.Stab\_stab\_q4\_n57\_k36\_d7} & $238$   & $26$ & Promoted $[[57, 36, 7]]_4$ generator isotropy, rank, \& witness \\
+\texttt{Audit.Stab\_stab\_q4\_n58\_k37\_d7} & $238$   & $26$ & Promoted $[[58, 37, 7]]_4$ generator isotropy, rank, \& witness \\
+\texttt{Audit.Stab\_stab\_q4\_n57\_k32\_d8} & $274$   & $30$ & Promoted $[[57, 32, 8]]_4$ generator isotropy, rank, \& witness \\
+\texttt{Audit.Stab\_stab\_q5\_n70\_k49\_d7} & $144$   & $16$ & Promoted $[[70, 49, 7]]_5$ generator isotropy, rank, \& witness \\
+\texttt{Audit.Stab\_stab\_q5\_n73\_k52\_d7} & $144$   & $16$ & Promoted $[[73, 52, 7]]_5$ generator isotropy, rank, \& witness \\
+\texttt{Audit.Stab\_stab\_q5\_n76\_k55\_d7} & $144$   & $16$ & Promoted $[[76, 55, 7]]_5$ generator isotropy, rank, \& witness \\
+\texttt{Audit.Stabilizer}                & $7$       & $0$  & Stabilizer audit import hub \\
+\midrule
+\textbf{Total (21 files)}                & \textbf{10,802} & \textbf{608} & $303$ public ($+4$ priv.) Core/Refl + $22$ headline ($+279$ sub.) Audit \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}

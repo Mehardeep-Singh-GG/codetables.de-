@@ -1,0 +1,73 @@
+{
+  "certificate_type": "stabilizer",
+  "schema": "qec_stabilizer_certificate_v1",
+  "matrix_format": "fp_xz_split",
+  "parameters": {
+    "q": 2,
+    "p": 2,
+    "m": 1,
+    "n": 9,
+    "k": 1,
+    "d_claimed": 3,
+    "is_pure": false,
+    "is_fq_linear": true,
+    "codetables_old_dL": 0,
+    "codetables_old_dU": 0,
+    "codetables_url": "https://codetables.de/QECC.php?q=4&n=9&k=1",
+    "audit_utc": "2026-12-11"
+  },
+  "field_spec": {
+    "p": 2,
+    "m": 1,
+    "q": 2,
+    "poly": [1, 1],
+    "irreducible_poly": "x - 1",
+    "element_encoding": "0..1 mod 2",
+    "trace_map": [0, 1]
+  },
+  "stabilizer_matrix": [
+    [1,1,1,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0],
+    [0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1]
+  ],
+  "diagnostic_fq_rref": [
+    [1,1,1,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0],
+    [0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1]
+  ],
+  "exact_checks": {
+    "rank_fp": 8,
+    "expected_rank_fp": 8,
+    "rank_verified": true,
+    "trace_symplectic_orthogonality_verified": true,
+    "dual_dimension_verified": true,
+    "d_perp": 2,
+    "d_actual": 3,
+    "is_pure": false,
+    "witness_verified": true,
+    "witness_logical": [0,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0],
+    "lower_bound_proof": {
+      "method": "exact_projective_syndrome_MITM",
+      "max_weight_checked_exhaustively": 2,
+      "left_paulis_enumerated": 27,
+      "right_paulis_enumerated": 24,
+      "table_entries": 27,
+      "table_ram_bytes": 4424,
+      "low_weight_C_perp_collisions": 9,
+      "low_weight_stabilizer_collisions": 9,
+      "low_weight_logical_errors": 0,
+      "replay_command": "./compute/bin/qec_expurgate --mode sanity"
+    }
+  },
+  "magma_export": "// Magma verification snippet for [[9, 1, 3]]_2\nF<w> := GF(4);\nG := Matrix(F, 8, 9, [\n  1,1,1,0,0,0,1,1,1,\n  0,0,0,1,1,1,1,1,1,\n  w,0,w,0,0,0,0,0,0,\n  0,w,w,0,0,0,0,0,0,\n  0,0,0,w,0,w,0,0,0,\n  0,0,0,0,w,w,0,0,0,\n  0,0,0,0,0,0,w,0,w,\n  0,0,0,0,0,0,0,w,w\n]);\nC := AdditiveCode<F, GF(2) | RowSequence(G)>;\nQ := QuantumCode(C);\nQ; MinimumWeight(Q);\n"
+}

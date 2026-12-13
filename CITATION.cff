@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use these stabilizer codes, Lean 4 proofs, or verification tools, please cite this work."
+type: software
+title: "Machine-Checked Nonbinary Quantum Stabilizer Records and Exact Verification for Open Parameters on codetables.de"
+authors:
+  - family-names: "Singh"
+    given-names: "Mehardeep"
+    affiliation: "Shri Chaitanaya Educational Institutions, Chandigarh"
+  - family-names: "Singh"
+    given-names: "Gurarpit"
+    affiliation: "Vivekananda Institute of Professional Studies (VIPS-TC), GGSIPU, Delhi"
+repository-code: "https://github.com/Mehardeep-Singh-GG/codetables.de-"
+license: MIT
+date-released: "2026-12-13"
+keywords:
+  - quantum error-correcting codes
+  - stabilizer codes
+  - codetables.de
+  - nonbinary quantum codes
+  - meet-in-the-middle distance verification
+  - Lean 4

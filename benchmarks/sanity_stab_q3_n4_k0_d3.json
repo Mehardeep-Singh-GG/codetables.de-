@@ -1,0 +1,65 @@
+{
+  "certificate_type": "stabilizer",
+  "schema": "qec_stabilizer_certificate_v1",
+  "matrix_format": "fp_xz_split",
+  "parameters": {
+    "q": 3,
+    "p": 3,
+    "m": 1,
+    "n": 4,
+    "k": 0,
+    "d_claimed": 3,
+    "is_pure": true,
+    "is_fq_linear": true,
+    "codetables_old_dL": 0,
+    "codetables_old_dU": 0,
+    "codetables_url": "https://codetables.de/QECC.php?q=9&n=4&k=0",
+    "audit_utc": "2026-12-11"
+  },
+  "field_spec": {
+    "p": 3,
+    "m": 1,
+    "q": 3,
+    "poly": [2, 1],
+    "irreducible_poly": "x - 1",
+    "element_encoding": "0..2 mod 3",
+    "trace_map": [0, 1, 2]
+  },
+  "stabilizer_matrix": [
+    [1,0,0,0,0,2,1,1],
+    [0,1,0,0,2,0,2,1],
+    [0,0,1,0,1,2,1,0],
+    [0,0,0,1,1,1,0,1]
+  ],
+  "diagnostic_fq_rref": [
+    [1,0,0,0,0,2,1,1],
+    [0,1,0,0,2,0,2,1],
+    [0,0,1,0,1,2,1,0],
+    [0,0,0,1,1,1,0,1]
+  ],
+  "exact_checks": {
+    "rank_fp": 4,
+    "expected_rank_fp": 4,
+    "rank_verified": true,
+    "trace_symplectic_orthogonality_verified": true,
+    "dual_dimension_verified": true,
+    "d_perp": 3,
+    "d_actual": 3,
+    "is_pure": true,
+    "witness_verified": true,
+    "witness_logical": [1,2,2,0,0,0,1,0],
+    "lower_bound_proof": {
+      "method": "exact_projective_syndrome_MITM",
+      "max_weight_checked_exhaustively": 2,
+      "left_paulis_enumerated": 16,
+      "right_paulis_enumerated": 12,
+      "table_entries": 16,
+      "table_ram_bytes": 4292,
+      "low_weight_C_perp_collisions": 0,
+      "low_weight_stabilizer_collisions": 0,
+      "low_weight_logical_errors": 0,
+      "replay_command": "./compute/bin/qec_expurgate --mode sanity"
+    }
+  },
+  "magma_export": "// Magma verification snippet for [[4, 0, 3]]_3\nF<w> := GF(9); // u_i = x_i + w*z_i over GF(3)\nG := Matrix(F, 4, 4, [\n  (1 + 0*w),(0 + 2*w),(0 + 1*w),(0 + 1*w),\n  (0 + 2*w),(1 + 0*w),(0 + 2*w),(0 + 1*w),\n  (0 + 1*w),(0 + 2*w),(1 + 1*w),(0 + 0*w),\n  (0 + 1*w),(0 + 1*w),(0 + 0*w),(1 + 1*w)\n]);\nC := AdditiveCode<F, GF(3) | RowSequence(G)>;\nQ := QuantumCode(C);\nQ; MinimumWeight(Q);\n"
+}

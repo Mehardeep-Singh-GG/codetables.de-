@@ -1,0 +1,41 @@
+{
+  "certificate_type": "cws",
+  "schema": "qec_cws_certificate_v1",
+  "parameters": {
+    "n": 5,
+    "K": 6,
+    "d_claimed": 2,
+    "is_pure": true,
+    "audit_utc": "2026-12-11"
+  },
+  "graph_adjacency": [
+    [0,0,1,1,0],
+    [0,0,0,1,1],
+    [1,0,0,0,1],
+    [1,1,0,0,0],
+    [0,1,1,0,0]
+  ],
+  "codewords": [
+    [0,0,0,0,0],
+    [1,0,0,1,0],
+    [1,1,1,0,1],
+    [0,1,1,1,0],
+    [0,1,0,0,1],
+    [1,0,1,1,1]
+  ],
+  "knill_laflamme_audit": {
+    "exact_verified": true,
+    "max_error_weight_checked": 1,
+    "total_pauli_operators_checked": 15,
+    "codeword_pairs_checked": 15,
+    "degenerate_stabilizer_errors": 0,
+    "sharp_weight_d_witness_found": true,
+    "witness_error": {
+      "type": "off_diagonal_collision",
+      "codeword_a": 1,
+      "codeword_b": 5,
+      "u": [1,1,0,0,0],
+      "v": [0,0,0,0,0]
+    }
+  }
+}

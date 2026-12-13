@@ -1,0 +1,77 @@
+{
+  "certificate_type": "stabilizer",
+  "schema": "qec_stabilizer_certificate_v1",
+  "matrix_format": "fp_xz_split",
+  "parameters": {
+    "q": 2,
+    "p": 2,
+    "m": 1,
+    "n": 11,
+    "k": 1,
+    "d_claimed": 5,
+    "is_pure": true,
+    "is_fq_linear": true,
+    "codetables_old_dL": 0,
+    "codetables_old_dU": 0,
+    "codetables_url": "https://codetables.de/QECC.php?q=4&n=11&k=1",
+    "audit_utc": "2026-12-11"
+  },
+  "field_spec": {
+    "p": 2,
+    "m": 1,
+    "q": 2,
+    "poly": [1, 1],
+    "irreducible_poly": "x - 1",
+    "element_encoding": "0..1 mod 2",
+    "trace_map": [0, 1]
+  },
+  "stabilizer_matrix": [
+    [1,0,0,0,0,0,0,0,0,1,0,1,1,1,1,1,1,0,1,1,0,1],
+    [0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,1,1,0,1,1],
+    [0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,1,1,1],
+    [0,0,0,1,0,0,0,0,0,0,0,1,0,0,1,1,1,1,1,1,0,1],
+    [0,0,0,0,1,0,0,0,0,1,0,0,0,1,1,1,0,0,1,1,1,0],
+    [0,0,0,0,0,1,0,0,0,1,0,1,0,1,1,1,0,0,0,0,0,0],
+    [0,0,0,0,0,0,1,0,0,1,0,1,1,0,1,0,1,0,0,0,1,0],
+    [0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,1,1,0,1,1,0],
+    [0,0,0,0,0,0,0,0,1,1,0,0,0,0,1,1,1,0,0,1,1,1],
+    [0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,1,0,1]
+  ],
+  "diagnostic_fq_rref": [
+    [1,0,0,0,0,0,0,0,0,1,0,1,1,1,1,1,1,0,1,1,0,1],
+    [0,1,0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,1,1,0,1,1],
+    [0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,1,0,1,1,1],
+    [0,0,0,1,0,0,0,0,0,0,0,1,0,0,1,1,1,1,1,1,0,1],
+    [0,0,0,0,1,0,0,0,0,1,0,0,0,1,1,1,0,0,1,1,1,0],
+    [0,0,0,0,0,1,0,0,0,1,0,1,0,1,1,1,0,0,0,0,0,0],
+    [0,0,0,0,0,0,1,0,0,1,0,1,1,0,1,0,1,0,0,0,1,0],
+    [0,0,0,0,0,0,0,1,0,0,0,0,0,0,1,0,1,1,0,1,1,0],
+    [0,0,0,0,0,0,0,0,1,1,0,0,0,0,1,1,1,0,0,1,1,1],
+    [0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,0,0,0,0,1,0,1]
+  ],
+  "exact_checks": {
+    "rank_fp": 10,
+    "expected_rank_fp": 10,
+    "rank_verified": true,
+    "trace_symplectic_orthogonality_verified": true,
+    "dual_dimension_verified": true,
+    "d_perp": 5,
+    "d_actual": 5,
+    "is_pure": true,
+    "witness_verified": true,
+    "witness_logical": [0,0,0,1,1,1,0,0,0,0,1,0,0,1,0,0,0,0,0,0,0,0],
+    "lower_bound_proof": {
+      "method": "exact_projective_syndrome_MITM",
+      "max_weight_checked_exhaustively": 4,
+      "left_paulis_enumerated": 528,
+      "right_paulis_enumerated": 351,
+      "table_entries": 495,
+      "table_ram_bytes": 10040,
+      "low_weight_C_perp_collisions": 0,
+      "low_weight_stabilizer_collisions": 0,
+      "low_weight_logical_errors": 0,
+      "replay_command": "./compute/bin/qec_expurgate --mode sanity"
+    }
+  },
+  "magma_export": "// Magma verification snippet for [[11, 1, 5]]_2\nF<w> := GF(4);\nG := Matrix(F, 10, 11, [\n  w^2,w,w,w,w,w,0,w,w,1,w,\n  0,1,0,0,0,w,w,w,0,w^2,w,\n  0,w,1,0,0,0,w,0,w,w,w,\n  w,0,0,w^2,w,w,w,w,w,0,w,\n  0,0,w,w,w^2,0,0,w,w,w^2,0,\n  w,0,w,w,w,1,0,0,0,1,0,\n  w,w,0,w,0,w,1,0,0,w^2,0,\n  0,0,0,w,0,w,w,1,w,w,0,\n  0,0,0,w,w,w,0,0,w^2,w^2,w,\n  w,w,w,w,0,0,0,0,w,0,w^2\n]);\nC := AdditiveCode<F, GF(2) | RowSequence(G)>;\nQ := QuantumCode(C);\nQ; MinimumWeight(Q);\n"
+}
